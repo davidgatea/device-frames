@@ -1,0 +1,5 @@
+{ "url": "../landing.html", "view": "laptop", "steps": [
+  {"wait": 1.6}, {"hover": "text=See the forecast", "for": 0.8}, {"wait": 0.5},
+  {"scroll": 900, "for": 1.7}, {"wait": 2.0},
+  {"scroll": 880, "for": 1.7}, {"wait": 3.4},
+  {"scroll": 940, "for": 1.6}, {"wait": 2.2} ] }

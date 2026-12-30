@@ -1,0 +1,13 @@
+{
+  "size": "wide", "duration": 11, "set": "studio",
+  "device": { "model": "laptop-pro", "finish": "graphite", "video": "../footage/landing.mp4" },
+  "camera": [
+    { "at": 0, "yaw": 9, "pitch": 4, "look": [0.86, 0.46], "zoom": 2.15 },
+    { "at": 2.6, "yaw": 3, "pitch": 4, "look": [0.8, 0.5], "zoom": 2.0, "ease": "soft" },
+    { "at": 4.7, "angle": "left", "yaw": -24, "pitch": 11, "fill": 0.86, "ease": "glide" },
+    { "at": 6.4, "angle": "left", "yaw": -21, "pitch": 11, "fill": 0.88, "ease": "soft" },
+    { "at": 8.4, "yaw": 0, "pitch": 5, "fill": 0.86, "ease": "glide" },
+    { "at": 11, "yaw": 2, "pitch": 5, "fill": 0.92, "ease": "out" }
+  ],
+  "effects": { "dof": 0.32 }, "fadeOut": 0.35
+}

@@ -1,0 +1,7 @@
+# For whoever changes this project
+
+- `skills/device-frames/` is what gets shared. `tools/` stays here: `ENGINE.md` (how devices and sets are built), `look.sh` (stills of several devices on one sheet), `films.sh` (the five example films and their shot files), `dummy/` (the demo pages + their recordings' recipes), `catalog.mjs` (writes references/devices.md, sets.md and the pictures), `samples.sh` (the clips inside the skill), `check-docs.mjs` (runs every example in the docs), `package.sh` (dist/device-frames.zip, the one file to share).
+- After changing a device or a set: `node tools/catalog.mjs`, then `bash tools/package.sh`.
+- three.js is vendored in `engine/vendor/`. `engine/stage.js` changes some of its shader text and stops with a clear error if an update moved it.
+- Look at rendered frames before saying something works.
+- `tools/reel/` is the showreel (`films/showreel.mp4`), 20 s at 60 fps and 150 beats per minute, so one beat is 24 pictures and every cut sits on a beat or half a beat. `timeline.mjs` says what is seen when (shots, the wall, the words in the prompt line), `render.mjs` renders every shot once and keeps it, `compose.mjs` + `compose.js` put the shots, the strips, the wall and the prompt line together, `sound.mjs` makes the music from the same grid. A cut that moves needs its sound moved too. `bash tools/reel/build.sh` makes all of it, `bash tools/reel/build.sh draft` a fast small one, `bash tools/reel/build.sh sound` only new music under the finished film; `flashes.py` counts hard light changes (keep it at 6 or fewer in a second).

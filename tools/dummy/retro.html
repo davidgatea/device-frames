@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Moth OS</title>
+<style>
+@font-face{font-family:Aspekta;font-weight:600;src:url(fonts/Aspekta-600.woff2)}
+*{margin:0}
+html,body{height:100%;overflow:hidden;background:#2a1a3a;cursor:default}
+canvas{display:block;width:1024px;height:768px;margin:0 auto;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<canvas id="screen" width="512" height="384"></canvas>
+<script>
+/* Moth OS 1.4. Everything is painted into one 512 x 384 picture with eleven colours. */
+const W = 512, H = 384;
+const INK = 0, PAPER = 1, SHADE = 2, PINK = 3, ROSE = 4, MINT = 5, LEAF = 6, YELLOW = 7, ORANGE = 8, RED = 9, LILAC = 10, WHITE = 11;
+const COLORS = ["#2a1a3a", "#fff3dc", "#ecd3c4", "#f4a3a6", "#e98b96", "#93dcb9", "#5fb592", "#ffd557", "#f28d4c", "#dd4b4a", "#b78fc0", "#fffdf8"].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+const buf = new Uint8Array(W * H), g = document.getElementById("screen").getContext("2d", { willReadFrequently: true }), image = g.createImageData(W, H);
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const soft = (k) => k * k * (3 - 2 * k), R = Math.round;
+const seg = (t, a, d, e = soft) => e(clamp((t - a) / d));
+const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+/* Drawing, one pixel at a time */
+const px = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = c; };
+const rect = (x, y, w, h, c) => { x = R(x); y = R(y); w = R(w); h = R(h); const x0 = Math.max(0, x), x1 = Math.min(W, x + w); if (x1 <= x0) return; for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) buf.fill(c, j * W + x0, j * W + x1); };
+const checker = (x, y, w, h, c) => { x = R(x); y = R(y); for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (((i >> 1) + (j >> 1)) & 1) px(i, j, c); };
+const outline = (x, y, w, h, c, t = 2) => { rect(x, y, w, t, c); rect(x, y + h - t, w, t, c); rect(x, y, t, h, c); rect(x + w - t, y, t, h, c); };
+const plate = (x, y, w, h, fill, line = INK) => { x = R(x); y = R(y); w = R(w); h = R(h); rect(x + 2, y, w - 4, h, line); rect(x, y + 2, w, h - 4, line); rect(x + 2, y + 2, w - 4, h - 4, fill); };
+const disc = (cx, cy, r, c) => { cx = R(cx); cy = R(cy); for (let j = -Math.ceil(r); j <= r; j++) { const w = Math.floor(Math.sqrt(Math.max(0, r * r - j * j)) + .3); rect(cx - w, cy + j, w * 2 + 1, 1, c); } };
+const line = (x0, y0, x1, y1, w, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) rect(lerp(x0, x1, i / n) - w / 2, lerp(y0, y1, i / n) - w / 2, w, w, c); };
+const slab = (y0, y1, l0, r0, l1, r1, c) => { for (let y = y0; y < y1; y++) { const k = (y - y0) / Math.max(1, y1 - y0 - 1), l = R(lerp(l0, l1, k)); rect(l, y, R(lerp(r0, r1, k)) - l, 1, c); } };
+const art = (rows, key, x, y, s = 1) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== ".") rect(x + i * s, y + j * s, s, s, key[row[i]]); });
+const BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+const grain = (x, y) => (BAYER[(y & 7) * 8 + (x & 7)] + .5) / 64;
+
+/* Letters: Aspekta, cut down to whole pixels and set with an even gap. */
+const glyphs = new Map(), pen = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }).getContext("2d", { willReadFrequently: true });
+function glyph(ch, size) {
+  const id = ch + size; if (glyphs.has(id)) return glyphs.get(id);
+  pen.clearRect(0, 0, 64, 64); pen.font = `600 ${size}px Aspekta`; pen.fillText(ch, 12, 44);
+  const d = pen.getImageData(0, 0, 64, 64).data, on = []; let l = 99, r = -1;
+  for (let i = 0; i < 4096; i++) if (d[i * 4 + 3] > 122) { const x = i & 63, y = (i >> 6) - 44; on.push([x, y]); l = Math.min(l, x); r = Math.max(r, x); }
+  const out = ch === " " ? { on: [], w: R(size * .2) } : { on: on.map(([x, y]) => [x - l, y]), w: r - l + 1 }; glyphs.set(id, out); return out;
+}
+const GAP = (s) => (s > 20 ? 3 : 2);
+const wide = (s, size = 17) => [...s].reduce((w, ch) => w + glyph(ch, size).w + GAP(size), -GAP(size));
+const text = (s, x, y, c = INK, size = 17) => { x = R(x); y = R(y); for (const ch of s) { const q = glyph(ch, size); for (const [i, j] of q.on) px(x + i, y + j, c); x += q.w + GAP(size); } };
+const middle = (s, x, y, c, size) => text(s, x - wide(s, size) / 2, y, c, size);
+
+/* The moth. Half is drawn, the other half is its mirror. */
+const HALF = [
+  ".........kk....",
+  "..........kk...",
+  "...........kk..",
+  ".kkkk.......kkk",
+  "kyyyykkk...kppp",
+  "kyooyyyykk.kpkp",
+  "kyooooyyyykkppp",
+  "kyoooooooyyykll",
+  "kyyooorroooykll",
+  ".kyoorkkroookpp",
+  ".kyoorkkroookpp",
+  ".kyyoorrooookll",
+  "..kyyoooooookll",
+  "..kkyyyooookkpp",
+  "....kkkkkkkkkpp",
+  "...kmmmmmmmkkll",
+  "..kmwwmmmmmmkll",
+  "..kmwwwmmmmmkpp",
+  "..kmmwmmmmmkkpp",
+  "..kmmmmmmmmk.kl",
+  "...kmmmmmmk..kl",
+  "...kkmmmmkk..kl",
+  ".....kkkkk....k",
+];
+const MOTH = HALF.map((r) => r + [...r].reverse().join("")), KEY = { k: INK, y: YELLOW, o: ORANGE, r: RED, m: MINT, p: PAPER, l: LILAC, w: WHITE };
+/* The order in which it gets painted: one colour after another, always on to the nearest pixel. */
+const STROKES = (() => {
+  const list = []; let at = [14, 0];
+  for (const c of "kyormwpl") { const left = []; MOTH.forEach((row, y) => [...row].forEach((ch, x) => ch === c && left.push([x, y]))); while (left.length) { let best = 0, d = 1e9; left.forEach(([x, y], i) => { const q = (x - at[0]) ** 2 + (y - at[1]) ** 2 + (x > 14 !== at[0] > 14 ? 30 : 0); if (q < d) { d = q; best = i; } }); at = left.splice(best, 1)[0]; list.push([...at, c]); } }
+  return list;
+})();
+/* wing: 1 is open, small is folded up. */
+function moth(cx, cy, s, wing = 1, only) { for (let j = 0; j < MOTH.length; j++) { const half = R(15 * s * wing), bodyHalf = 3 * s; for (let i = -Math.max(half, bodyHalf); i < Math.max(half, bodyHalf); i++) { const a = Math.abs(i + .5), u = a < bodyHalf ? a / s : 3 + (a - bodyHalf) / Math.max(1, half - bodyHalf) * 12, ch = u < 15 ? MOTH[j][14 - Math.floor(u)] : "."; if (ch !== ".") rect(cx + i, cy + (j - 11) * s, 1, s, only ?? KEY[ch]); } } }
+
+/* Time of every step. */
+const DESK = 1.05, RADIO = 1.6, CLICK = 2.35, DAUB = 2.5, PAINT = 2.95, PAINTED = 6.45, ASK = 6.75, YES = 8.05, FLY = 8.35, LAND = 10.55, SAY = 10.75;
+const ICONS = [30, 82, 134, 186], SHELF = 338, GRID = [58, 50], CELL = 8;
+
+function cloth(t) {
+  for (let y = 0; y < H; y++) { const k = .06 + .5 * (1 - y / 300); for (let x = 0; x < W; x += 1) buf[y * W + x] = k > grain(x >> 1, y >> 1) ? ROSE : PINK; }
+  const r = random(9); for (let i = 0; i < 16; i++) { const x = R(r() * 500), y = R(r() * 230) + 12, b = Math.sin(t * 2.2 + i * 1.9) > .1 ? 1 : 0; rect(x, y - 2 * b, 2, 2 + 4 * b, PAPER); rect(x - 2 * b, y, 2 + 4 * b, 2, PAPER); }
+}
+const lit = (t) => (t < FLY + .05 ? 0 : t < FLY + .13 ? .5 : t < FLY + .22 ? 0 : t < FLY + .32 ? .6 : .6 + .4 * seg(t, FLY + .32, .5));
+const LX = 438, LY = 262;
+function light(t) {
+  const k = lit(t); if (!k) return; const r = 172 * k + 3 * Math.sin(t * 5);
+  for (let y = Math.max(0, R(LY - r)); y < SHELF; y++) for (let x = Math.max(0, R(LX - r)); x < W; x++) { const d = 1 - Math.hypot(x - LX, y - LY) / r; if (d > 0 && d * 1.15 > grain(x >> 1, y >> 1)) buf[y * W + x] = d > .62 && (d - .62) * 3 > grain(x >> 1, y >> 1) ? PAPER : YELLOW; }
+}
+function lamp(t) {
+  const drop = seg(t, DESK + .35, .28, (k) => k * k); if (!drop) return; const y = R((drop - 1) * 340) - (t > DESK + .63 && t < DESK + .72 ? 5 : 0), on = lit(t) > 0;
+  line(462, 330 + y, 484, 268 + y, 8, INK); line(484, 268 + y, 446, 224 + y, 8, INK); line(462, 330 + y, 484, 268 + y, 4, MINT); line(484, 268 + y, 446, 224 + y, 4, MINT); disc(484, 268 + y, 6, INK); disc(484, 268 + y, 3, YELLOW);
+  plate(434, 326 + y, 56, 12, LEAF); rect(438, 328 + y, 48, 3, MINT);
+  if (on) { disc(LX, 257 + y, 12, INK); disc(LX, 257 + y, 10, WHITE); }
+  else { disc(LX, 257 + y, 12, INK); disc(LX, 257 + y, 10, SHADE); }
+  slab(214 + y, 258 + y, LX - 12, LX + 12, LX - 38, LX + 38, INK); slab(216 + y, 254 + y, LX - 9, LX + 9, LX - 33, LX + 33, LEAF); slab(216 + y, 254 + y, LX - 9, LX + 1, LX - 33, LX - 5, MINT); plate(LX - 9, 207 + y, 18, 10, YELLOW);
+}
+const icon = {
+  daub(x, y) { disc(x + 19, y + 21, 18, INK); disc(x + 19, y + 21, 16, PAPER); disc(x + 27, y + 28, 4, INK); disc(x + 27, y + 28, 2, ROSE); disc(x + 11, y + 14, 4, RED); disc(x + 22, y + 11, 4, YELLOW); disc(x + 9, y + 25, 4, LEAF); disc(x + 17, y + 32, 3, LILAC); line(x + 22, y + 22, x + 38, y + 4, 7, INK); line(x + 25, y + 19, x + 37, y + 5, 3, ORANGE); },
+  letters(x, y) { plate(x, y + 10, 42, 29, PAPER); for (let i = 0; i < 18; i++) { rect(x + 3 + i, y + 12 + i * .8, 2, 2, INK); rect(x + 37 - i, y + 12 + i * .8, 2, 2, INK); } disc(x + 21, y + 26, 6, INK); disc(x + 21, y + 26, 4, RED); },
+  radio(x, y) { line(x + 8, y + 14, x + 30, y - 2, 2, INK); disc(x + 31, y - 3, 2, INK); plate(x, y + 12, 42, 27, ORANGE); disc(x + 14, y + 25, 9, INK); disc(x + 14, y + 25, 7, PAPER); disc(x + 14, y + 25, 3, INK); rect(x + 27, y + 18, 10, 3, INK); rect(x + 27, y + 24, 10, 3, INK); disc(x + 32, y + 32, 2, YELLOW); },
+  compost(x, y) { slab(y + 14, y + 39, x + 3, x + 39, x + 7, x + 35, INK); slab(y + 16, y + 37, x + 6, x + 36, x + 9, x + 33, LILAC); for (const i of [14, 20, 26]) rect(x + i, y + 20, 2, 13, INK); plate(x, y + 10, 42, 7, LILAC); line(x + 21, y + 10, x + 21, y + 3, 2, INK); disc(x + 26, y + 3, 4, LEAF); disc(x + 16, y + 1, 3, LEAF); },
+};
+function shelf(t) {
+  const k = seg(t, DESK, .3); if (!k) return; const y = R(SHELF + (1 - k) * 60);
+  rect(0, y + 14, W, H, INK); rect(0, y + 16, W, H, ROSE); checker(0, y + 16, W, 6, INK); rect(0, y, W, 16, INK); rect(0, y + 2, W, 12, ORANGE); rect(0, y + 2, W, 3, YELLOW);
+  Object.values(icon).forEach((draw, i) => { const a = DESK + .22 + i * .09; if (t < a) return; const hop = R(10 * Math.sin(clamp((t - a) / .25) * Math.PI)); draw(ICONS[i], y - 39 - hop); });
+}
+const TITLE = 24;
+function box(x, y, w, h, title, tint) {
+  checker(x + 6, y + 6, w, h, INK); plate(x, y, w, h, PAPER); rect(x + 2, y + 2, w - 4, TITLE, tint); rect(x + 2, y + 2, w - 4, 2, WHITE); rect(x + 2, y + TITLE, w - 4, 2, INK);
+  text(title, x + 11, y + 19); const a = x + 24 + wide(title); for (let i = a; i < x + w - 32; i += 6) for (const j of [9, 15]) rect(i, y + j, 2, 2, INK);
+  disc(x + w - 16, y + 13, 7, INK); disc(x + w - 16, y + 13, 5, PAPER); disc(x + w - 13, y + 11, 5, INK);
+}
+/* Windows arrive as a few outlines that grow out of whatever opened them. */
+function grow(t, at, from, to) { const k = (t - at) / .26; if (k < 0 || k >= 1) return k >= 1; for (let i = 0; i < 4; i++) { const q = clamp(k * 1.35 - i * .12); if (q > 0) outline(...from.map((v, j) => R(lerp(v, to[j], q))), INK); } return false; }
+
+function radio(t) {
+  const [x, y, w, h] = [330, 24, 158, 118]; if (!grow(t, RADIO, [ICONS[2], 300, 42, 38], [x, y, w, h])) return;
+  box(x, y, w, h, "Radio", MINT); text("Night bus", x + 13, y + 46);
+  rect(x + 13, y + 56, w - 26, 48, INK);
+  for (let i = 0; i < 10; i++) { const v = .5 + .5 * Math.sin(t * (4.1 + i * .37) + i * 1.7) * Math.sin(t * 2.3 + i * .9), n = 1 + R(v * 6 * seg(t, RADIO + .3, .5)); for (let j = 0; j < n; j++) rect(x + 19 + i * 12, y + 97 - j * 6, 9, 4, j > 5 ? RED : j > 3 ? YELLOW : MINT); }
+}
+const strokes = (t) => { const k = clamp((t - PAINT) / (PAINTED - PAINT)); return Math.floor(STROKES.length * lerp(k, k * k * (3 - 2 * k), .35)); };
+function daub(t) {
+  const [x, y, w, h] = [18, 18, 290, 246]; if (!grow(t, DAUB, [ICONS[0], 300, 42, 38], [x, y, w, h])) return;
+  box(x, y, w, h, "Daub", YELLOW); const n = strokes(t), now = n < STROKES.length ? STROKES[n][2] : "l";
+  "kyormwpl".split("").forEach((c, i) => { const sy = y + 32 + i * 26, on = c === now && t > PAINT; plate(x + 8 + (on ? 2 : 0), sy, 24, 22, KEY[c]); if (on) rect(x + 5, sy + 4, 3, 14, INK); });
+  const [gx, gy] = GRID; outline(gx - 2, gy - 2, 30 * CELL + 4, 25 * CELL + 6, INK); rect(gx, gy, 30 * CELL, 25 * CELL + 2, WHITE);
+  for (let j = 0; j <= 25; j++) for (let i = 0; i < 30; i++) px(gx + i * CELL, gy + j * CELL, SHADE);
+  if (t < FLY) for (let i = 0; i < n; i++) { const [a, b, c] = STROKES[i]; rect(gx + a * CELL, gy + (b + 1) * CELL, CELL, CELL, KEY[c]); }
+  else for (const [a, b] of STROKES) checker(gx + a * CELL, gy + (b + 1) * CELL, CELL, CELL, SHADE);
+}
+const ASKED = [92, 206, 318, 124];
+function ask(t) {
+  if (t > YES + .16 || !grow(t, ASK, [150, 120, 60, 40], ASKED)) return; const [x, y, w, h] = ASKED;
+  box(x, y, w, h, "One moment", LILAC); moth(x + 47, y + 62, 2, 1); text("Your moth has seen", x + 92, y + 51); text("the lamp. Let it go?", x + 92, y + 71);
+  const down = t > YES ? 2 : 0; if (!down) checker(x + 96, y + 88, 98, 28, INK); plate(x + 92 + down, y + 84 + down, 98, 28, YELLOW); middle("Let it go", x + 141 + down, y + 104 + down);
+  checker(x + 206, y + 88, 98, 28, INK); plate(x + 202, y + 84, 98, 28, PAPER); middle("Keep it", x + 251, y + 104);
+}
+const SEAT = [LX, 192];
+function flight(t) {
+  if (t < FLY) return; const k = clamp((t - FLY) / (LAND - FLY)), e = soft(k), from = [GRID[0] + 120, GRID[1] + 100];
+  const s = Math.max(2, 8 - Math.floor(seg(t, FLY, .75, (q) => q) * 6.01)), swing = Math.sin(k * Math.PI);
+  let x = lerp(from[0], SEAT[0], e) + Math.sin(k * 13) * 46 * swing, y = lerp(from[1], SEAT[1], e) - Math.sin(k * Math.PI) * 58 + Math.sin(k * 19) * 20 * swing;
+  const wing = k < 1 ? [1, .62, .3, .62][Math.floor((t - FLY) * 15) % 4] : t < LAND + .25 ? .5 : [1, 1, .8, .62, .8, 1, 1, 1, 1, 1, 1, 1][Math.floor((t - LAND) * 8) % 12];
+  if (k === 1) { x = SEAT[0]; y = SEAT[1]; } moth(R(x), R(y), s, wing);
+}
+function balloon(t) {
+  if (t < SAY) return; const s = "Much better.", x = 276, y = 158, w = wide(s) + 28, n = Math.floor(clamp((t - SAY - .15) / .75) * s.length + .01); if (t < SAY + .07) { plate(x + w - 30, y + 8, 30, 18, PAPER); return; }
+  plate(x, y, w, 34, WHITE); rect(x + w - 2, y + 13, 6, 9, INK); rect(x + w - 3, y + 15, 7, 5, WHITE); rect(x + w + 3, y + 15, 4, 5, INK); text(s.slice(0, n), x + 14, y + 23);
+}
+function splash(t) {
+  if (t > DESK) return; const w = 252, h = 188, x = 130, y = 88; checker(x + 8, y + 8, w, h, INK); plate(x, y, w, h, PAPER); rect(x + 2, y + 2, w - 4, 4, WHITE);
+  moth(256, y + 58, 3, [1, .8, .62, .8][Math.floor(t * 6) % 4]); middle("Moth OS", 256, y + 128, INK, 32);
+  const k = Math.floor(lerp(2, 14, clamp(t / .9))); outline(x + 38, y + 146, 176, 20, INK); for (let i = 0; i < k; i++) rect(x + 42 + i * 12, y + 150, 10, 12, i % 2 ? ORANGE : RED);
+}
+const ARROW = ["k..........", "kk.........", "kwk........", "kwwk.......", "kwwwk......", "kwwwwk.....", "kwwwwwk....", "kwwwwwwk...", "kwwwwwwwk..", "kwwwwwwwwk.", "kwwwwwkkkkk", "kwwkwwk....", "kwk.kwwk...", "kk..kwwk...", "k....kwwk..", ".....kwwk..", "......kk..."];
+const PATH = [[1.5, 300, 300], [2.2, 50, 316], [2.65, 50, 316], [PAINT, 178, 58]], BACK = [[PAINTED, 0, 0], [6.8, 250, 176], [7.1, 262, 190], [7.85, 226, 306], [8.25, 226, 306], [8.9, 236, 330], [9.6, 300, 366]];
+const follow = (list, t) => { let i = list.findIndex((p) => p[0] > t); if (i < 0) return list.at(-1).slice(1); if (!i) return list[0].slice(1); const a = list[i - 1], b = list[i], k = soft((t - a[0]) / (b[0] - a[0])); return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+function pointer(t) {
+  if (t < 1.5) return; const n = strokes(t), spot = (i) => { const [a, b] = STROKES[Math.min(i, STROKES.length - 1)]; return [GRID[0] + a * CELL + 4, GRID[1] + (b + 1) * CELL + 4]; };
+  if (t >= PAINT && t < PAINTED + .1) { const [x, y] = spot(n), c = KEY[STROKES[Math.min(n, STROKES.length - 1)][2]]; line(x + 6, y - 6, x + 27, y - 27, 9, INK); line(x + 11, y - 11, x + 26, y - 26, 5, ORANGE); line(x + 8, y - 8, x + 10, y - 10, 5, PAPER); line(x, y, x + 5, y - 5, 7, INK); line(x + 1, y - 1, x + 5, y - 5, 3, c === INK ? LILAC : c); return; }
+  BACK[0] = [PAINTED + .1, ...spot(1e9)]; const [x, y] = follow(t < PAINT ? PATH : BACK, t);
+  if (t > 1.95 && t < DAUB) { const w = wide("Daub") + 20; plate(ICONS[0] + 21 - w / 2, 262, w, 28, WHITE); middle("Daub", ICONS[0] + 21, 282); }
+  art(ARROW, { k: INK, w: WHITE }, R(x), R(y));
+}
+function render(t) {
+  cloth(t); light(t); shelf(t);
+  if (t > DESK + .3) { text("Moth OS 1.4", 30, 375); const s = "21:4" + (t < 7 ? 0 : 1); text(s, 482 - wide(s), 375); }
+  radio(t); lamp(t); daub(t); splash(t); ask(t);
+  if ((t > CLICK - .15 && t < CLICK - .05) || (t > CLICK && t < CLICK + .1)) for (let y = 296; y < SHELF; y++) for (let x = ICONS[0] - 2; x < ICONS[0] + 46; x++) { const i = y * W + x; buf[i] = buf[i] === INK ? WHITE : buf[i] === PAPER ? INK : buf[i]; }
+  flight(t); balloon(t); pointer(t);
+  const d = image.data; for (let i = 0; i < buf.length; i++) { const c = COLORS[buf[i]]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  g.putImageData(image, 0, 0);
+}
+
+const still = new URLSearchParams(location.search).get("t");
+document.fonts.load("600 17px Aspekta").then(() => {
+  if (still !== null) return render(+still);
+  const start = performance.now() + 600;
+  const frame = () => { render(Math.max(0, (performance.now() - start) / 1000)); requestAnimationFrame(frame); };
+  frame();
+});
+</script>
+</body>
+</html>

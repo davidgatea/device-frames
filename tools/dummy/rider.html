@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Spoke</title>
+<style>
+@font-face{font-family:Aspekta;font-weight:400;src:url(fonts/Aspekta-400.woff2)}
+@font-face{font-family:Aspekta;font-weight:500;src:url(fonts/Aspekta-500.woff2)}
+@font-face{font-family:Aspekta;font-weight:600;src:url(fonts/Aspekta-600.woff2)}
+:root{--text:#f3f4f3;--mute:#979da1}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#141617}
+body{font:500 26px/1.1 Aspekta,system-ui,sans-serif;color:var(--text);letter-spacing:-.03em;-webkit-font-smoothing:antialiased;user-select:none;cursor:default}
+#app{position:relative;width:393px;height:852px;margin:0 auto;overflow:hidden}
+#view{position:absolute;inset:0;width:393px;height:852px;display:block}
+#app>div{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap}
+.mute{color:var(--mute)}
+#price{font-size:96px;line-height:112px;letter-spacing:-.055em}
+#num{font-size:112px;line-height:112px;letter-spacing:-.055em}
+#brand{font-size:32px;letter-spacing:-.045em}
+#num small{font-size:34px;letter-spacing:-.035em;margin-left:12px}
+#plate{font-size:160px;line-height:140px;letter-spacing:-.055em}
+#word{width:393px;text-align:center;font-size:46px;line-height:52px;letter-spacing:-.045em}
+#clock{display:flex;font-size:132px;line-height:120px;letter-spacing:0}
+#clock span{width:.585em;text-align:center}
+#clock span.c{width:.27em}
+#dist{font-size:52px;line-height:56px;letter-spacing:-.045em}
+#touch{width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:29px;background:#ffffff66;border:2px solid #ffffffb3;transform-origin:50% 50%!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="brand">Spoke</div>
+  <div id="name" class="mute"></div>
+  <div id="num"><span id="n">0</span><small>bikes</small></div>
+  <div id="price">€1.20</div>
+  <div id="bike" class="mute">Bike</div>
+  <div id="plate">207</div>
+  <div id="word"></div>
+  <div id="clock"></div>
+  <div id="dist"></div>
+  <div id="touch"></div>
+</div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const out = (k) => 1 - (1 - k) ** 4, io = (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), soft = (k) => k * k * (3 - 2 * k);
+const seg = (t, a, d, e = out) => e(clamp((t - a) / d));
+const spring = (t, a, d = .6, bounce = .2) => {
+  const x = t - a; if (x <= 0) return 0;
+  const z = 1 - bounce, w = 2 * Math.PI / d;
+  if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x);
+  const q = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * x) * (Math.cos(q * x) + z * w / q * Math.sin(q * x));
+};
+const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const $ = (id) => document.getElementById(id), TAU = Math.PI * 2, W = 393, H = 852;
+const put = (el, v) => { if (el.dataset.v !== v) { el.dataset.v = v; el.innerHTML = v; } };
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, k) => { const p = hex(a), q = hex(b); k = clamp(k); return `rgb(${p.map((v, i) => Math.round(lerp(v, q[i], k)))})`; };
+const MINT = "#6fe3b4", WARN = "#ff8a63", TEXT = "#f3f4f3", PANEL = "#1e2123", GREY = "#565c60", DARK = "#0f1011";
+
+/* Time of every step, in seconds from load. */
+const VAN = .85, TAP = 2.4, OPEN = 2.46, PULL = 3.6, PULLED = 5.1, FREE = 5.14, SPIN = 5.4, RIDE = 5.95, HERE = 9.9, PAY = 10, LOCK = 10.45;
+const DROP = (i) => VAN + .1 + i * .05;
+
+/* The same city as the dashboard: rings and spokes, with a river through it. */
+const c = $("view"), dpr = Math.min(3, devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
+const g = c.getContext("2d", { willReadFrequently: true }); g.scale(dpr, dpr);
+const O = [262, 312], RINGS = [78, 156, 240, 330, 430], SPOKES = Array.from({ length: 12 }, (_, i) => i / 12 * TAU + [.05, -.06, .08, 0, -.07, .06, .02, -.08, .07, -.03, .05, -.05][i]);
+const polar = (r, a) => [O[0] + Math.cos(a) * r, O[1] + Math.sin(a) * r];
+const HOME = polar(RINGS[2], SPOKES[1]), OPERA = polar(RINGS[2], SPOKES[9]), stops = [];
+{ const r = random(12); for (let i = 0; i < 4; i++) for (let s = 0; s < 12; s++) { const [x, y] = polar(RINGS[i], SPOKES[s]); if (x < 20 || x > 548 || y < 90 || y > 750 || r() < (i ? .16 : .5)) continue; if (i === 2 && s === 1 || i === 3 && s === 4) continue; stops.push({ x, y, size: lerp(6, 13, r()), p: r() }); } }
+const riders = (() => { const r = random(5); return Array.from({ length: 58 }, () => { const ring = Math.floor(r() * 4), spoke = Math.floor(r() * 12), round = r() < .6; return { ring, spoke, round, dir: r() < .5 ? -1 : 1, p: r(), v: lerp(26, 52, r()) }; }).filter((q) => q.round); })();
+const rider = (q, t) => polar(RINGS[q.ring], SPOKES[q.spoke] + q.dir * t * q.v / RINGS[q.ring] + q.p * TAU);
+
+/* A road is a list of corners on the rings and spokes, sampled and then rounded off. */
+function road(legs, round) {
+  let pts = []; for (const [r0, a0, r1, a1] of legs) { const n = Math.ceil(Math.max(Math.abs(r1 - r0), Math.abs(a1 - a0) * r0) / 2); for (let i = 0; i < n; i++) pts.push(polar(lerp(r0, r1, i / n), lerp(a0, a1, i / n))); } const end = legs.at(-1); pts.push(polar(end[2], end[3]));
+  for (let pass = 0; pass < 2; pass++) pts = pts.map((p, i) => { const m = Math.min(round, i, pts.length - 1 - i); let x = 0, y = 0; for (let j = i - m; j <= i + m; j++) { x += pts[j][0]; y += pts[j][1]; } return [x / (2 * m + 1), y / (2 * m + 1)]; });
+  let sum = 0; const len = pts.map((p, i) => (sum += i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0)); return { pts, len: len.map((l) => l / sum) };
+}
+const along = ({ pts, len }, k) => { const i = Math.max(1, len.findIndex((l) => l >= clamp(k, 0, 1 - 1e-9))), a = pts[i - 1], b = pts[i], q = clamp((k - len[i - 1]) / (len[i] - len[i - 1])); return [lerp(a[0], b[0], q), lerp(a[1], b[1], q), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+const [s0, s1, s4, s9, s10] = [SPOKES[0], SPOKES[1], SPOKES[4], SPOKES[9] - TAU, SPOKES[10] - TAU];
+const WAY = road([[RINGS[2], s1, RINGS[2], s0], [RINGS[2], s0, RINGS[1], s0], [RINGS[1], s0, RINGS[1], s10], [RINGS[1], s10, RINGS[2], s10], [RINGS[2], s10, RINGS[2], s9]], 7);
+const VANWAY = road([[RINGS[2], s4, RINGS[2], s1]], 0);
+const going = (t) => { const q = clamp((t - RIDE) / (HERE - RIDE)); return q * .45 + soft(q) * .55; };
+
+function camera(t) {
+  if (t < 3.3) return { x: HOME[0], y: HOME[1], z: 1.75, sx: lerp(232, 240, seg(t, 0, 2.4, soft)), sy: lerp(322, 306, seg(t, 0, 2.4, soft)) };
+  let x = 0, y = 0; const k = going(t); for (let i = 0; i < 9; i++) { const p = along(WAY, clamp(k + (i - 3) * .022)); x += p[0] / 9; y += p[1] / 9; }
+  const far = seg(t, 9.65, 1.05, io), wideKm = seg(t, RIDE + .2, 1.4, soft), near = seg(t, RIDE - .3, .9, soft); [x, y] = [lerp(HOME[0], x, near), lerp(HOME[1], y, near)];
+  return { x: lerp(x, 380, far), y: lerp(y, 246, far), z: lerp(lerp(1.75, 1.32, wideKm), .97, far), sx: lerp(196, 200, far), sy: lerp(478, 352, far) };
+}
+const onScreen = (cam, [x, y]) => [(x - cam.x) * cam.z + cam.sx, (y - cam.y) * cam.z + cam.sy];
+const dot = (x, y, r, fill) => { if (r <= 0) return; g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+function city(t, cam) {
+  g.save(); g.fillStyle = "#17191b"; g.fillRect(0, 0, W, H); g.lineCap = g.lineJoin = "round"; g.translate(cam.sx, cam.sy); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
+  g.fillStyle = "#1b2a24"; for (const [x, y, w, h, a] of [[120, 214, 120, 84, -.5], [410, 610, 150, 96, .4], [70, 560, 110, 130, .2], [610, 250, 130, 110, .3], [480, 60, 90, 70, -.3]]) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 36); g.fill(); g.restore(); }
+  g.strokeStyle = "#1c2f36"; g.lineWidth = 62; g.beginPath(); g.moveTo(700, 60); g.bezierCurveTo(470, 180, 420, 300, 440, 420); g.bezierCurveTo(462, 560, 330, 640, 180, 640); g.bezierCurveTo(60, 640, -20, 720, -120, 860); g.stroke();
+  g.strokeStyle = "#2f3437"; [...RINGS, 540].forEach((r, i) => { g.lineWidth = i % 2 ? 8 : 5; g.beginPath(); g.arc(O[0], O[1], r, 0, TAU); g.stroke(); });
+  SPOKES.forEach((a, i) => { g.lineWidth = i % 3 ? 5 : 8; g.beginPath(); g.moveTo(...polar(i % 3 ? 78 : 0, a)); g.lineTo(...polar(700, a)); g.stroke(); });
+  for (const s of stops) { const near = Math.hypot(s.x - OPERA[0], s.y - OPERA[1]) < 20; if (near) continue; dot(s.x, s.y, s.size * .85 + 4, "#17191b"); dot(s.x, s.y, s.size * .85, s.p > .62 ? "#357f66" : "#2a5d4c"); }
+  // Others on their bikes
+  const others = 1 - .75 * seg(t, 5.5, .5, soft); g.lineWidth = 4;
+  for (const q of riders) { const p = rider(q, t + 40), b = rider(q, t + 39.75); g.globalAlpha = .75 * others; const f = g.createLinearGradient(...b, ...p); f.addColorStop(0, "rgba(111,227,180,0)"); f.addColorStop(1, "rgba(111,227,180,.8)"); g.strokeStyle = f; g.beginPath(); g.moveTo(...b); g.lineTo(...p); g.stroke(); dot(...p, 3.2, "#b8f5dc"); }
+  g.globalAlpha = 1;
+  // My ride
+  const k = going(t); if (t > RIDE) { g.beginPath(); WAY.pts.forEach((p, i) => WAY.len[i] <= k && g.lineTo(...p)); g.lineTo(...along(WAY, k)); g.strokeStyle = "#17191b"; g.lineWidth = 17 / cam.z ** .5; g.stroke(); g.strokeStyle = MINT; g.lineWidth = 9.5 / cam.z ** .5; g.stroke(); }
+  // Harbour Square, Opera
+  const full = spring(t, VAN + .1, .6, .4), dry = 1 - seg(t, VAN + .1, .25, soft), [hx, hy] = HOME;
+  if (dry > 0) for (let i = 0; i < 2; i++) { const p = (t * .7 + i / 2) % 1; g.strokeStyle = `rgba(255,138,99,${dry * .8 * (1 - p)})`; g.lineWidth = 3; g.beginPath(); g.arc(hx, hy, 14 + p * 34, 0, TAU); g.stroke(); }
+  const wave = (at, x, y) => { const p = clamp((t - at) / 1.1); if (p > 0 && p < 1) { g.strokeStyle = `rgba(111,227,180,${1 - p})`; g.lineWidth = 5 * (1 - p) + .1; g.beginPath(); g.arc(x, y, 14 + out(p) * 60, 0, TAU); g.stroke(); } };
+  wave(VAN + .1, hx, hy); const hr = lerp(12, 16, full) * (t < 3.3 ? 1 : seg(t, SPIN + .55, .35, soft)); if (hr > 0) dot(hx, hy, hr + 5, "#17191b"); dot(hx, hy, hr, dry > .5 ? WARN : MINT); if (dry > .5) dot(hx, hy, hr - 5, "#17191b");
+  const o = seg(t, 8.6, .5, soft), arrived = spring(t, HERE, .6, .4); wave(HERE + .05, ...OPERA); dot(...OPERA, 14 + 3 * arrived, "#17191b"); dot(...OPERA, 9 + 3 * arrived, mix("#357f66", MINT, Math.max(o, arrived)));
+  if (t > SPIN + .8) dot(hx, hy, 6, "#17191b");
+  // The van that brings the bikes
+  const left = seg(t, DROP(14), .45, soft); if (t < 3 && left < 1) { const [x, y, a] = along(VANWAY, lerp(.36, .93, 1 - (1 - clamp((t + .25) / (VAN + .25))) ** 2)); g.save(); g.translate(x, y); g.rotate(a); g.scale(1 - left, 1 - left); g.fillStyle = DARK; g.beginPath(); g.roundRect(-24, -15, 48, 30, 9); g.fill(); g.fillStyle = TEXT; g.beginPath(); g.roundRect(-20, -11, 40, 22, 6); g.fill(); g.fillStyle = DARK; g.beginPath(); g.roundRect(9, -8, 7, 16, 2.500); g.fill(); g.restore(); }
+  // Me, on foot
+  if (t < 3.4) { const walk = seg(t, 0, 2.3, (q) => 1 - (1 - q) ** 1.6), step = Math.sin(t * 13) * .8 * (1 - walk), [x, y] = polar(lerp(RINGS[2] - 118, RINGS[2] - 27, walk), s1), p = (t * .8) % 1; dot(x, y, 11 + p * 15, `rgba(255,255,255,${.28 * (1 - p)})`); dot(x - Math.sin(s1) * step, y + Math.cos(s1) * step, 10.5, DARK); dot(x - Math.sin(s1) * step, y + Math.cos(s1) * step, 7.6, "#fff"); }
+  g.restore();
+  // Room for the words at the top
+  const words = seg(t, SPIN + .1, .5, soft); if (words) { const tall = lerp(330, 176, seg(t, PAY, .7, soft)), f = g.createLinearGradient(0, 0, 0, tall); f.addColorStop(0, "#17191b"); f.addColorStop(.55, "rgba(23,25,27,.82)"); f.addColorStop(1, "rgba(23,25,27,0)"); g.globalAlpha = words * lerp(1, .85, seg(t, PAY, .6, soft)); g.fillStyle = f; g.fillRect(0, 0, W, tall); g.globalAlpha = 1; }
+}
+
+/* The wheel is the mark, the bike, the lock and the rider's place on the map. */
+const A0 = -.94, SPAN = 4.08;
+function wheel(x, y, r, turn, { free = 1, shut = 0, big = 0, lock = 1, glow = 0 }) {
+  const hue = mix(GREY, MINT, free), line = r * lerp(.13, .085, big);
+  g.save(); g.translate(x, y); g.lineCap = "round";
+  if (big > 0) { g.globalAlpha = big; g.strokeStyle = "#33383b"; g.lineWidth = r * .2; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+  if (glow > 0) { g.strokeStyle = `rgba(111,227,180,${(1 - glow) * .9})`; g.lineWidth = 12 * (1 - glow) + .1; g.beginPath(); g.arc(0, 0, r * (1.12 + out(glow) * .7), 0, TAU); g.stroke(); }
+  g.save(); g.rotate(turn); g.strokeStyle = hue; g.lineWidth = line; const rim = r * lerp(1, .9, big), hub = r * lerp(.22, .16, big);
+  g.beginPath(); g.arc(0, 0, rim, 0, TAU); g.moveTo(hub, 0); g.arc(0, 0, hub, 0, TAU); g.stroke(); g.lineCap = "butt";
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.beginPath(); g.moveTo(Math.cos(a) * hub, Math.sin(a) * hub); g.lineTo(Math.cos(a) * rim, Math.sin(a) * rim); g.stroke(); }
+  g.restore();
+  if (lock > 0) {
+    // A steel bolt that runs round the tyre and disappears into its housing
+    const end = A0 + SPAN * shut, wide = r * lerp(.24, .27, big), bolt = r * lerp(1, .985, big); g.globalAlpha = clamp(lock); g.lineCap = "round";
+    if (shut > .002) { g.strokeStyle = big > .5 ? DARK : PANEL; g.lineWidth = wide + r * .1; g.beginPath(); g.arc(0, 0, bolt, A0, end); g.stroke(); g.strokeStyle = TEXT; g.lineWidth = wide; g.beginPath(); g.arc(0, 0, bolt, A0, end); g.stroke(); }
+    g.save(); g.rotate(A0); g.translate(bolt, 0); g.fillStyle = big > .5 ? DARK : PANEL; g.beginPath(); g.roundRect(-r * .26, -r * .37, r * .52, r * .74, r * .2); g.fill(); g.fillStyle = TEXT; g.beginPath(); g.roundRect(-r * .21, -r * .32, r * .42, r * .64, r * .16); g.fill(); dot(0, 0, r * .085, free > .98 && !shut ? "#22a877" : WARN); if (shut > 0 && t0 > PAY) dot(0, 0, r * .085, DARK); g.restore(); g.globalAlpha = 1;
+  }
+  g.restore();
+}
+let t0 = 0;
+/* The rest of the bike, only its tubes, running out of the picture. */
+function frame(x, y, r, a, away) {
+  if (a <= 0) return; g.save(); g.globalAlpha = a; g.translate(away, 0); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#3a4044";
+  const bb = [x + 172, y + 14], seat = [x + 122, y - 168], pipe = (...pts) => { g.beginPath(); pts.forEach((p) => g.lineTo(...p)); g.stroke(); };
+  g.lineWidth = 15; pipe([x, y], bb); pipe([x, y], seat); g.lineWidth = 20; pipe(bb, [x + 109, y - 212]); pipe(seat, [x + 420, y - 176]); pipe(bb, [x + 420, y - 150]); dot(...bb, 30, "#3a4044");
+  g.lineWidth = 24; pipe([x + 66, y - 222], [x + 138, y - 217]); g.lineWidth = 16; pipe([x + 118, y - 216], [x + 158, y - 214]); g.restore();
+}
+const pull = (t) => { const k = clamp((t - PULL) / (PULLED - PULL)); return lerp(k * k * (3 - 2 * k), k, .25); };
+const shutAt = (t) => (t < PULLED ? 1 - .955 * pull(t) : .045 * (1 - seg(t, PULLED, .07, (k) => k)));
+function turned(t) { const v = 9.5, a = t - FREE - .02, up = 1.1, b = t - (HERE - .9); let r = a <= 0 ? 0 : a < up ? v * a * a / (2 * up) : v * (a - up / 2); if (b > 0) r -= b < .9 ? v * b * b / 1.8 : v * (b - .45); return r + .05 * Math.sin(t * 34) * seg(t, PULL, .3, soft) * (1 - seg(t, PULLED, .1, soft)); }
+
+/* The card and the full screen are one surface. */
+const CARD = [12, 560, 369, 250, 46];
+function surfaceAt(t) {
+  if (t < SPIN + 1) { const k = spring(t, OPEN, .56, .1), press = seg(t, TAP - .12, .12, soft) * (1 - seg(t, OPEN, .2, soft)) * 6, hole = seg(t, SPIN + .05, .85, (q) => q * q * (3 - 2 * q)); return { k, box: [lerp(CARD[0] + press, 0, k), lerp(CARD[1] + press * .6, 0, k), lerp(CARD[2] - press * 2, W, k), lerp(CARD[3] - press * 1.2, H, k), lerp(CARD[4], 0, clamp(k) ** 4)], hole }; }
+  const up = spring(t, PAY, .6, .14); return up ? { k: 0, up, box: [CARD[0], CARD[1] + (1 - up) * 310, CARD[2], CARD[3], CARD[4]], hole: 0 } : null;
+}
+function docks(x, y, filled, a) { if (a <= 0) return; g.globalAlpha = a; for (let i = 0; i < 20; i++) { const dx = x + i * 16.4; g.fillStyle = "#363b3e"; g.beginPath(); g.roundRect(dx, y, 11, 36, 5); g.fill(); const k = clamp(filled(i), 0, 1.12); if (k > .02) { g.fillStyle = MINT; g.beginPath(); g.roundRect(dx, y + 36 * (1 - k), 11, 36 * k, 5); g.fill(); } } g.globalAlpha = 1; }
+
+const HAND = [[1.7, 250, 800, 0], [2.18, 176, 676, 1], [2.44, 176, 676, 1], [2.8, 178, 684, 0], [2.95, 40, 600, 0], [3.35, 0, 0, 1]];
+function hand(t, knob) {
+  if (t >= 3.35) return [...knob, 1 - seg(t, PULLED + .06, .3, soft)]; if (t < HAND[0][0]) return [0, 0, 0];
+  const i = HAND.findIndex((h) => h[0] > t), a = HAND[i - 1], b = HAND[i], q = soft((t - a[0]) / (b[0] - a[0])), to = b[0] === 3.35 ? knob : [b[1], b[2]]; return [lerp(a[1], to[0], q), lerp(a[2], to[1], q), lerp(a[3], b[3], q)];
+}
+const place = (id, x, y, s, a) => { const el = $(id); el.style.visibility = a > .003 ? "visible" : "hidden"; el.style.opacity = clamp(a); el.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+
+function render(t) {
+  t0 = t; const cam = camera(t), sheet = surfaceAt(t), open = sheet && t < SPIN + 1 ? sheet.k : 0, o = clamp(open);
+  city(t, cam);
+  const hello = 1 - seg(t, OPEN, .2, soft); if (hello > 0) { g.globalAlpha = hello; dot(47, 91, 26, "#17191b"); wheel(47, 91, 17, t * .5, { lock: 0 }); g.globalAlpha = 1; } place("brand", 73, 73, 1, hello);
+  const C = [196, 470], R = 124, ride = seg(t, SPIN + .1, .75, io), dock = spring(t, PAY + .02, .6, .12), me = onScreen(cam, along(WAY, going(t)));
+  if (sheet) {
+    const [x, y, w, h, r] = sheet.box; g.fillStyle = PANEL; g.beginPath(); g.roundRect(x, y, w, h, r); if (sheet.hole > 0) { g.moveTo(C[0] + 700 * sheet.hole, C[1]); g.arc(C[0], C[1], 700 * sheet.hole, 0, TAU, true); } g.fill("evenodd");
+    if (t < SPIN) { const a = 1 - seg(t, OPEN, .16, soft); docks(CARD[0] + 24, CARD[1] + 184, (i) => (i < 14 ? spring(t, DROP(i), .4, .35) : 0), a); }
+    else if (sheet.up) docks(CARD[0] + 24, sheet.box[1] + 184, (i) => (i < 10 ? 1 : i === 10 ? spring(t, LOCK + .12, .5, .4) : 0), 1);
+  }
+  // The wheel, from the card to the middle, on to the map, and back into a card
+  const wx0 = 322, wy0 = CARD[1] + 84, r0 = 38, back = t > PAY;
+  if (!back) {
+    const come = spring(t, DROP(5), .5, .3), shut = shutAt(t), big = o * (1 - ride), free = t < FREE ? .9 * (1 - shut) : 1;
+    let x = lerp(wx0, C[0], open), y = lerp(wy0, C[1], open), r = lerp(r0 * come, R, open); x = lerp(x, me[0], ride); y = lerp(y, me[1], ride); r = lerp(r, 21, ride);
+    if (ride > 0) dot(x, y, r + 9 * ride + 2, `rgba(15,16,17,${ride})`);
+    const tubes = seg(t, OPEN + .1, .4, soft) * (1 - seg(t, SPIN, .3, soft)); frame(x, y, r, tubes, (1 - spring(t, OPEN + .05, .6, .1)) * 160 + seg(t, SPIN, .35, (q) => q * q) * 200);
+    // Marks round the wheel: the ones that are done light up
+    const marks = seg(t, OPEN + .3, .4, soft) * (1 - seg(t, FREE + .05, .25, soft)); if (marks > 0) for (let i = 0; i <= 24; i++) { const q = i / 24, a = A0 + SPAN * (1 - q) , done = 1 - shut >= q * .955 - .004 && t > PULL, hint = t < PULL + .1 ? Math.exp(-((((((t - OPEN - .35) * 1.15) % 1.15) - q) / .1) ** 2)) : 0; if (i > 21) continue; g.strokeStyle = done ? MINT : mix("#3c4245", "#f3f4f3", hint); g.globalAlpha = marks; g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(x + Math.cos(a) * (r + 32), y + Math.sin(a) * (r + 32)); g.lineTo(x + Math.cos(a) * (r + 44), y + Math.sin(a) * (r + 44)); g.stroke(); g.globalAlpha = 1; }
+    if (r > 5) wheel(x, y, r, turned(t), { free, shut, big, lock: 1 - seg(t, SPIN, .3, soft), glow: t > FREE ? clamp((t - FREE) / .8) : 0 });
+    const a = A0 + SPAN * shut, kx = x + Math.cos(a) * r * .985, ky = y + Math.sin(a) * r * .985, knob = spring(t, OPEN + .22, .5, .3) * (1 - seg(t, PULLED + .04, .14, soft)), held = seg(t, 3.3, .2, soft);
+    if (knob > 0) { dot(kx, ky, 33 * knob, DARK); dot(kx, ky, lerp(28, 30, held) * knob, TEXT); g.save(); g.translate(kx, ky); g.rotate(a); g.scale(knob, knob); g.strokeStyle = "#a9aeb1"; g.lineWidth = 4; g.lineCap = "round"; for (const q of [-7, 0, 7]) { g.beginPath(); g.moveTo(-9, q); g.lineTo(9, q); g.stroke(); } g.restore(); }
+    const [hx, hy, ha] = hand(t, [kx, ky]), down = Math.max(seg(t, TAP - .12, .12, soft) - seg(t, TAP + .04, .2, soft), held); place("touch", hx, hy, lerp(1.25, .9, down), ha);
+  } else {
+    const x = lerp(me[0], wx0, dock), y = lerp(me[1], wy0, dock), r = lerp(21, r0, dock), shut = seg(t, LOCK - .18, .3, (q) => q * q * (3 - 2 * q)); place("touch", 0, 0, 1, 0);
+    dot(x, y, (r + 11) * 1, `rgba(15,16,17,${1 - clamp(dock)})`); wheel(x, y, r, turned(t), { free: 1, shut, big: 0, lock: seg(t, PAY + .1, .2, soft), glow: t > LOCK + .12 ? clamp((t - LOCK - .12) / .7) : 0 });
+  }
+  // Words
+  const last = back ? sheet?.up ?? 0 : 0, cy = back ? CARD[1] + (1 - last) * 310 : CARD[1], say = back ? 1 : 1 - seg(t, OPEN - .02, .16, soft);
+  put($("name"), back ? "Locked at Opera" : "Harbour Square"); place("name", CARD[0] + 26, cy + 28 - (back ? 0 : 30 * o), 1, say);
+  const n = Array.from({ length: 14 }, (_, i) => t >= DROP(i)).filter(Boolean).length; put($("n"), String(n)); place("num", CARD[0] + 20, cy + 61 - (back ? 0 : 60 * o), 1, back ? 0 : say); place("price", CARD[0] + 22, cy + 61, 1, back ? 1 : 0);
+  const b = spring(t, OPEN + .14, .55, .1), gone = 1 - seg(t, SPIN + .02, .2, soft); place("bike", 27, 80 + (1 - b) * 26, 1, clamp(b) * gone); place("plate", 18, 110 + (1 - b) * 44, 1, clamp(b) * gone);
+  const open2 = t >= FREE, flip = open2 ? spring(t, FREE, .4, .25) : 1; put($("word"), open2 ? "Unlocked" : "Pull to unlock"); $("word").style.color = open2 ? MINT : ""; place("word", 0, 716 + (1 - b) * 30 + (1 - flip) * 14, 1, clamp(b) * clamp(flip * 1.5) * (1 - seg(t, SPIN + .12, .2, soft)));
+  const k = going(t), secs = Math.round(860 * k), text = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, inn = spring(t, SPIN + .3, .55, .1), rest = seg(t, PAY, .6, io);
+  put($("clock"), [...text].map((ch) => (ch === ":" ? `<span class="c">:</span>` : `<span>${ch}</span>`)).join("")); place("clock", lerp(16, 23, rest), lerp(74, 72, rest) + (1 - inn) * 40, lerp(1, .4, rest), clamp(inn));
+  put($("dist"), `${(2.6 * k).toFixed(1)} km`); const there = rest > .5; place("dist", there ? 178 : 26, (there ? 68 : 198) + (1 - inn) * 40, 1, clamp(inn) * clamp(Math.abs(rest * 2 - 1) * 1.6 - .6));
+}
+
+const still = new URLSearchParams(location.search).get("t");
+addEventListener("load", async () => {
+  if (still !== null) { await document.fonts.load("500 26px Aspekta"); return render(+still); }
+  const start = performance.now();
+  const frame = () => { render((performance.now() - start) / 1000); requestAnimationFrame(frame); };
+  frame();
+});
+</script>
+</body>
+</html>

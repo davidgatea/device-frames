@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Spoke</title>
+<style>
+@font-face{font-family:Aspekta;font-weight:400;src:url(fonts/Aspekta-400.woff2)}
+@font-face{font-family:Aspekta;font-weight:500;src:url(fonts/Aspekta-500.woff2)}
+@font-face{font-family:Aspekta;font-weight:600;src:url(fonts/Aspekta-600.woff2)}
+:root{--bg:#0f1011;--panel:#191b1d;--nest:#232628;--line:#2c3033;--text:#f3f4f3;--mute:#979da1;--mint:#6fe3b4;--warn:#ff8a63}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font:500 21px/1.2 Aspekta,system-ui,sans-serif;color:var(--text);letter-spacing:-.02em;-webkit-font-smoothing:antialiased;user-select:none;cursor:default}
+#app{position:relative;width:1600px;height:900px;margin:0 auto;overflow:hidden}
+canvas,svg{display:block}
+.mute{color:var(--mute)}
+#rail{position:absolute;left:20px;top:20px;bottom:20px;width:76px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#rail svg{width:56px;height:56px;padding:14px;border-radius:28px;stroke:var(--mute);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#rail svg.logo{padding:4px;stroke:var(--mint);stroke-width:2.2;margin-bottom:22px}
+#rail svg.here{background:var(--nest);stroke:var(--text)}
+.me{margin-top:auto;width:56px;height:56px;border-radius:28px;background:#2f6f5a;display:grid;place-items:center;font-size:20px;letter-spacing:0}
+#top{position:absolute;left:116px;top:20px;width:1464px;height:64px;display:flex;align-items:center;justify-content:space-between}
+#top h1{font-weight:500;font-size:40px;letter-spacing:-.045em}
+#find{height:60px;width:440px;border-radius:30px;background:var(--panel);display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 26px;color:var(--mute)}
+.key{height:44px;padding:0 16px;border-radius:22px;background:var(--nest);display:grid;place-items:center;font-size:19px;color:var(--text);letter-spacing:.02em}
+.panel{position:absolute;border-radius:32px;background:var(--panel);overflow:hidden}
+#flow{left:116px;top:104px;width:880px;height:438px}
+#flow canvas{position:absolute;left:0;top:0;width:880px;height:438px}
+#flow .stat{position:absolute;top:26px}
+#flow .stat p{color:var(--mute)}
+#big{display:flex;font-size:84px;line-height:88px;letter-spacing:-.04em;height:88px;overflow:hidden;margin-left:-11px}
+#big span{position:relative;display:block;width:.59em;text-align:center}
+#big span.c{width:.26em}
+#big i{font-style:normal;position:absolute;inset:0}
+.mid{font-size:44px;line-height:52px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#note{position:absolute;left:0;top:0;height:92px;width:max-content;border-radius:24px;background:#34383b;padding:16px 22px;font-size:20px;line-height:30px;white-space:nowrap}
+#rows{left:116px;top:558px;width:880px;height:322px;padding:20px 12px 0}
+.row{position:relative;height:71px;border-radius:22px}
+.row b{position:absolute;left:18px;top:0;line-height:71px;font-weight:500;font-size:24px;letter-spacing:-.03em}
+.docks{position:absolute;left:252px;top:20px;display:flex;gap:6px}
+.docks i{width:12px;height:31px;border-radius:5px;background:#303437;position:relative;overflow:hidden}
+.docks i u{position:absolute;inset:0;border-radius:5px;background:var(--mint);transform-origin:50% 100%}
+.row .n{position:absolute;left:610px;top:0;line-height:71px;width:48px;text-align:right;font-size:24px;font-variant-numeric:tabular-nums}
+.row .s{position:absolute;right:16px;top:14px;height:43px;border-radius:22px;background:var(--nest);display:flex;align-items:center;gap:10px;padding:0 18px 0 15px;font-size:20px}
+.row .s u{width:11px;height:11px;border-radius:6px;background:var(--mint)}
+#city{isolation:isolate;left:1012px;top:104px;width:568px;height:776px}
+#city canvas{position:absolute;left:0;top:0;width:568px;height:776px}
+#city::after{content:"";position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(#191b1d 35%,#191b1d00)}
+#city h2{z-index:1;position:absolute;left:28px;top:24px;font-weight:500;font-size:28px;letter-spacing:-.035em}
+#job{position:absolute;left:12px;right:12px;bottom:12px;height:104px;border-radius:24px;background:#2b2f32;padding:0 26px 0 22px;display:flex;align-items:center;gap:18px}
+#job b{font-weight:500;font-size:24px;letter-spacing:-.03em;display:block;margin-bottom:4px}
+#job strong{margin-left:auto;font-weight:500;font-size:40px;letter-spacing:-.04em;white-space:nowrap}
+#shade{position:absolute;inset:0;background:#08090a}
+#cmd{position:absolute;left:400px;top:176px;width:800px;border-radius:36px;background:#26292c;padding:12px;box-shadow:0 0 0 1px #3a3f43,0 40px 90px #0009;transform-origin:50% 0}
+#cmd .in{height:84px;display:flex;align-items:center;padding:0 22px;font-size:34px;letter-spacing:-.035em}
+#cmd .in i{width:3px;height:38px;border-radius:2px;background:var(--mint);margin-left:3px}
+#cmd .list{position:relative;height:296px}
+#cmd .sel{position:absolute;left:0;right:0;top:0;height:70px;border-radius:24px;background:#3a3f43}
+#cmd .set{position:absolute;inset:0}
+#cmd .it{height:74px;padding-bottom:4px;display:flex;align-items:center;gap:18px;padding-left:22px;padding-right:14px;font-size:25px;letter-spacing:-.03em}
+#cmd .it svg{width:28px;height:28px;stroke:var(--mute);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#cmd .it .key{margin-left:auto;background:#54595d;font-size:19px;letter-spacing:-.01em}
+#arrow{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="rail">
+    <svg class="logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="4"/><path d="M24 5v15M24 28v15M5 24h15M28 24h15M10.600 10.600l10.500 10.500M27 27l10.400 10.400M37.400 10.600L27 21M21 27L10.600 37.400"/></svg>
+    <svg class="here" viewBox="0 0 28 28"><path d="M4 20l6-8 5 4 9-11M4 25h20"/></svg>
+    <svg viewBox="0 0 28 28"><path d="M14 25s9-8 9-14.500a9 9 0 0 0-18 0C5 17 14 25 14 25z"/><circle cx="14" cy="11" r="3"/></svg>
+    <svg viewBox="0 0 28 28"><circle cx="6.500" cy="18" r="4.500"/><circle cx="21.500" cy="18" r="4.500"/><path d="M6.500 18L11 9h7l3.500 9M11 9l4 9H6.500M18 9V6h3"/></svg>
+    <svg viewBox="0 0 28 28"><circle cx="10" cy="9" r="4.500"/><path d="M2 24c0-10 16-10 16 0M19 5a4.500 4.500 0 0 1 0 8.500M22 17c3 1 4.500 3.500 4.500 7"/></svg>
+    <div class="me">IM</div>
+  </div>
+  <div id="top"><h1>Tuesday morning</h1><div id="find"><span>Search or run a command</span><span class="key" id="k">⌘ K</span></div></div>
+
+  <div class="panel" id="flow">
+    <canvas id="chart"></canvas>
+    <div class="stat" style="left:30px"><p>Bikes out now</p><div id="big"></div></div>
+    <div class="stat" style="left:430px"><p>Trips today</p><div class="mid" id="trips"></div></div>
+    <div class="stat" style="left:660px"><p>Free docks</p><div class="mid" id="free"></div></div>
+    <div id="note"><span id="n1"></span><br><span class="mute" id="n2"></span></div>
+  </div>
+  <div class="panel" id="rows"></div>
+  <div class="panel" id="city"><canvas id="map"></canvas><h2>The city</h2>
+    <div id="job"><canvas id="badge" style="position:static;width:56px;height:56px"></canvas><div><b id="j1">Van 3 to Harbour Square</b><span class="mute" id="j2">Carrying 14 bikes</span></div><strong id="j3">4 min</strong></div>
+  </div>
+
+  <div id="shade"></div>
+  <div id="cmd">
+    <div class="in"><span id="typed"></span><i id="caret"></i><span class="mute" id="hint">What do you need?</span></div>
+    <div class="list"><div class="sel" id="sel"></div><div class="set" id="set0"></div><div class="set" id="set1"></div></div>
+  </div>
+  <svg id="arrow" width="34" height="38" viewBox="0 0 34 38"><path d="M4 3v26.500l7-6.300 4.600 10.600 5.600-2.400-4.600-10.400h9.600z" fill="#fff" stroke="#0f1011" stroke-width="2.500" stroke-linejoin="round"/></svg>
+</div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const out = (k) => 1 - (1 - k) ** 4, io = (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), soft = (k) => k * k * (3 - 2 * k), flat = (k) => k;
+const seg = (t, a, d, e = out) => e(clamp((t - a) / d));
+const spring = (t, a, d = .6, bounce = .2) => {
+  const x = t - a; if (x <= 0) return 0;
+  const z = 1 - bounce, w = 2 * Math.PI / d;
+  if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x);
+  const q = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * x) * (Math.cos(q * x) + z * w / q * Math.sin(q * x));
+};
+const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const $ = (id) => document.getElementById(id), TAU = Math.PI * 2;
+const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const comma = (n) => Math.round(n).toLocaleString("en-US");
+const surface = (c, w, h) => { const r = Math.min(3, devicePixelRatio || 1); c.width = w * r; c.height = h * r; const g = c.getContext("2d", { willReadFrequently: true }); g.scale(r, r); return g; };
+const MINT = "#6fe3b4", WARN = "#ff8a63", MUTE = "#979da1", TEXT = "#f3f4f3";
+
+/* Time of every step. */
+const HOVER = 1.75, HOVERED = 3.35, EMPTY = 3.5, OPEN = 4.65, TYPE = 5.05, ENTER = 6.75, GO = 7.1, THERE = 10.1;
+
+/* The big number: a list of changes, each one rolls only the digits that changed. */
+const COUNT = [[1.75, 1286], [2.5, 1291], [3.3, 1289], [4.1, 1294], [4.9, 1298], [5.7, 1297], [6.5, 1303], [7.3, 1306], [8.1, 1311], [8.9, 1309], [9.7, 1314], [10.5, 1319], [11.2, 1321]];
+const bikes = (t) => { let v = 1284; for (const [a, n] of COUNT) v += (n - v) * seg(t, a, .6, soft); return v; };
+function big(t) {
+  let from = 1284, to = 1284, at = -1;
+  if (t < 1.5) { to = from = Math.round(1284 * seg(t, 0, 1.45, (k) => 1 - (1 - k) ** 3)); }
+  else for (const [a, n] of COUNT) if (t >= a) { from = to; to = n; at = a; }
+  const a = comma(from).padStart(5, " "), b = comma(to).padStart(5, " "), k = t < 1.5 ? 1 : spring(t, at, .45, .1);
+  let html = ""; for (let i = 0; i < 5; i++) { if (b[i] === ",") { html += `<span class="c">,</span>`; continue; } if (b[i] === " ") continue; html += a[i] === b[i] || k >= .999 ? `<span><i>${b[i]}</i></span>` : `<span><i style="transform:translateY(${-k * 88}px)">${a[i]}</i><i style="transform:translateY(${(1 - k) * 88}px)">${b[i]}</i></span>`; }
+  if ($("big").dataset.v !== html) { $("big").dataset.v = html; $("big").innerHTML = html; }
+}
+
+/* Bikes out through the morning, today and last Tuesday. x is hours. */
+const g1 = surface($("chart"), 880, 438), X = (h) => 32 + (h - 6) / 5 * 816, Y = (v) => 392 - v / 1600 * 216, NOW = 8.7;
+const last = (h) => 90 + 1010 * Math.exp(-(((h - 8.55) / 1.05) ** 2)) + 430 * (1 / (1 + Math.exp(-(h - 8.9) * 3))) + 16 * Math.sin(h * 7) + 10 * Math.sin(h * 17);
+const today = (h) => { const raw = (q) => 80 + 1190 * Math.exp(-(((q - 8.75) / 1.08) ** 2)) + 22 * Math.sin(q * 6 + 1) + 13 * Math.sin(q * 19); return raw(h) * (1284 / raw(NOW)); };
+function chart(t) {
+  const g = g1; g.clearRect(0, 0, 880, 438); g.lineCap = g.lineJoin = "round"; g.font = "500 18px Aspekta"; g.letterSpacing = "-0.2px";
+  g.strokeStyle = "#26292c"; g.lineWidth = 2; for (const v of [0, 800, 1600]) { g.beginPath(); g.moveTo(32, Y(v)); g.lineTo(848, Y(v)); g.stroke(); }
+  g.fillStyle = MUTE; g.textAlign = "right"; g.fillText("800", 848, Y(800) - 9); g.fillText("1,600", 848, Y(1600) - 9);
+  g.textAlign = "center"; ["06:00", "07:00", "08:00", "09:00", "10:00", "11:00"].forEach((s, i) => { g.textAlign = i === 0 ? "left" : i === 5 ? "right" : "center"; g.fillText(s, X(6 + i), 422); });
+  const k = seg(t, 0, 1.6, soft), kl = seg(t, .2, 1.6, soft);
+  const trace = (f, to) => { g.beginPath(); for (let h = 6; h < to; h += .02) g.lineTo(X(h), Y(f(h))); g.lineTo(X(to), Y(f(to))); };
+  g.strokeStyle = "#5b6165"; g.lineWidth = 3; g.setLineDash([2, 8]); trace(last, lerp(6.001, 11, kl)); g.stroke(); g.setLineDash([]);
+  const live = NOW + clamp((t - 1.65) / 10.4) * .16, end = t < 1.65 ? lerp(6.001, NOW, k) : live, level = (h) => (h > NOW ? lerp(1284, bikes(t), clamp((h - NOW) / (live - NOW + 1e-6))) + 3.5 * Math.sin((h - NOW) * 46) * clamp((live - h) * 40) : today(h));
+  trace(level, end); g.strokeStyle = MINT; g.lineWidth = 5; g.stroke();
+  g.lineTo(X(end), Y(0)); g.lineTo(X(6), Y(0)); const fill = g.createLinearGradient(0, Y(1350), 0, Y(0)); fill.addColorStop(0, "rgba(111,227,180,.22)"); fill.addColorStop(1, "rgba(111,227,180,.02)"); g.fillStyle = fill; g.fill();
+  const x = X(end), y = Y(level(end)), p = (t * .7) % 1;
+  if (t > 1.65) { g.strokeStyle = `rgba(111,227,180,${.7 * (1 - p)})`; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 9 + p * 20, 0, TAU); g.stroke(); }
+  g.fillStyle = "#191b1d"; g.beginPath(); g.arc(x, y, 12, 0, TAU); g.fill(); g.fillStyle = MINT; g.beginPath(); g.arc(x, y, 8, 0, TAU); g.fill();
+  g.globalAlpha = seg(t, 1.5, .4, soft); g.textAlign = "left"; g.font = "500 20px Aspekta"; g.fillStyle = TEXT; g.fillText("Today", x + 20, y + 1); g.fillStyle = MUTE; g.textAlign = "right"; g.fillText("Last Tuesday", 848, Y(last(10.6)) - 16); g.textAlign = "left"; g.globalAlpha = 1;
+  // Pointer on the line
+  const on = spring(t, HOVER, .4, .1) * (1 - seg(t, HOVERED, .25, soft)), h = lerp(6.75, 8.1, seg(t, HOVER, HOVERED - HOVER - .1, io)), nx = X(h), ny = Y(today(h));
+  if (on > .01) { g.globalAlpha = clamp(on); g.strokeStyle = "#5b6165"; g.lineWidth = 2; g.beginPath(); g.moveTo(nx, Y(1600)); g.lineTo(nx, Y(0)); g.stroke(); g.fillStyle = "#191b1d"; g.beginPath(); g.arc(nx, ny, 12, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(nx, ny, 8, 0, TAU); g.fill(); g.globalAlpha = 1; }
+  const note = $("note"); note.style.visibility = on > .01 ? "visible" : "hidden"; note.style.opacity = clamp(on); note.style.transform = `translate(${nx + 22}px,${lerp(262, 300, seg(t, HOVER, 1.4, io))}px) scale(${lerp(.92, 1, on)})`;
+  const mins = Math.round(h * 12) * 5, v = Math.round(today(h)), w = Math.round(last(h)), d = v - w;
+  put($("n1"), `${comma(v)} at ${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`); put($("n2"), `${Math.abs(d)} ${d < 0 ? "fewer" : "more"} than last week`);
+  return [116 + nx, 104 + ny];
+}
+
+/* Stations. Every dock is drawn; a filled one holds a bike. */
+const STATIONS = [["Harbour Square", 3, [[EMPTY, 2], [EMPTY + .35, 1], [EMPTY + .7, 0]]], ["Mill Lane", 13, [[2.2, 12], [5.2, 13], [8.3, 14], [11.1, 13]]], ["North Station", 17, [[2.9, 18], [6.2, 17], [7.7, 16], [9.4, 17]]], ["Opera", 9, [[1.9, 10], [4.4, 9], [8.8, 10], [11.4, 11]]]];
+const rows = STATIONS.map(([name], r) => { const el = document.createElement("div"); el.className = "row"; el.innerHTML = `<b>${name}</b><div class="docks">${"<i><u></u></i>".repeat(20)}</div><span class="n"></span><div class="s"><u></u><span></span></div>`; $("rows").append(el); return { el, docks: [...el.querySelectorAll(".docks u")], n: el.querySelector(".n"), s: el.querySelector(".s"), dot: el.querySelector(".s u"), label: el.querySelector(".s span") }; });
+const DROP = (i) => THERE + .1 + i * .06;
+function stations(t) {
+  rows.forEach((row, r) => {
+    const [, first, changes] = STATIONS[r]; let have = first; for (const [a, n] of changes) if (t >= a) have = n;
+    const landed = r === 0 ? Array.from({ length: 14 }, (_, i) => t >= DROP(i)).filter(Boolean).length : 0; if (landed) have = landed;
+    const shown = Math.min(have, Math.floor(seg(t, .1 + r * .08, .9, soft) * 20.01));
+    row.docks.forEach((u, i) => {
+      let k = i < first ? spring(t, .1 + r * .08 + i * .035, .4, .25) : 0, prev = first;
+      for (const [a, n] of changes) { if (i < n && i >= prev) k = spring(t, a, .4, .3); if (i >= n && i < prev) k = Math.min(k, 1 - seg(t, a, .3)); if (t < a) break; prev = n; }
+      if (r === 0 && t >= THERE) k = i < 14 ? spring(t, DROP(i), .4, .35) : 0;
+      u.style.transform = `scaleY(${clamp(k, 0, 1.1)})`;
+    });
+    put(row.n, String(shown)); row.s.style.opacity = seg(t, .7 + r * .1, .4, soft);
+    const empty = r === 0 && t >= EMPTY + .7 && t < THERE + .2, sent = r === 0 && t >= GO && t < THERE + .2;
+    put(row.label, sent ? `Van in ${minutes(t)} min` : empty ? "Empty" : have <= 3 && t < THERE ? "Running low" : have >= 17 ? "Nearly full" : "Good");
+    row.dot.style.background = empty && !sent ? WARN : sent ? TEXT : have <= 3 && t < THERE ? "#e8c26a" : MINT;
+    row.s.style.background = empty && !sent ? "#4a2a20" : "";
+    row.el.style.background = r === 0 ? `rgba(255,138,99,${.1 * (seg(t, EMPTY + .7, .4, soft) - seg(t, GO, .5, soft))})` : "";
+  });
+}
+const minutes = (t) => clamp(4 - Math.floor((t - GO - .5) / ((THERE - GO - .5) / 4)), 1, 4);
+
+/* The city: rings and spokes, with a river through it. */
+const g2 = surface($("map"), 568, 776), O = [262, 312], RINGS = [78, 156, 240, 330, 430], SPOKES = Array.from({ length: 12 }, (_, i) => i / 12 * TAU + [.05, -.06, .08, 0, -.07, .06, .02, -.08, .07, -.03, .05, -.05][i]);
+const at = (ring, spoke) => { const a = SPOKES[(spoke + 12) % 12], r = RINGS[ring]; return [O[0] + Math.cos(a) * r, O[1] + Math.sin(a) * r]; };
+const HOME = [2, 1], DEPOT = [3, 4], stops = [];
+{ const r = random(12); for (let i = 0; i < 4; i++) for (let s = 0; s < 12; s++) { const [x, y] = at(i, s); if (x < 20 || x > 548 || y < 90 || y > 750 || r() < (i ? .16 : .5)) continue; if (i === HOME[0] && s === HOME[1] || i === DEPOT[0] && s === DEPOT[1]) continue; stops.push({ x, y, size: lerp(6, 13, r()), p: r(), d: Math.hypot(x - O[0], y - O[1]) }); } }
+const riders = (() => { const r = random(5); return Array.from({ length: 58 }, () => { const ring = Math.floor(r() * 4), spoke = Math.floor(r() * 12), round = r() < .6; return { ring, spoke, round, dir: r() < .5 ? -1 : 1, p: r(), v: lerp(26, 52, r()) }; }); })();
+function rider(q, t) {
+  if (q.round) { const a = SPOKES[q.spoke] + q.dir * t * q.v / RINGS[q.ring] + q.p * TAU, r = RINGS[q.ring]; return [O[0] + Math.cos(a) * r, O[1] + Math.sin(a) * r]; }
+  const a = SPOKES[q.spoke], r = 40 + ((q.p * 420 + t * q.v * q.dir) % 420 + 420) % 420; return [O[0] + Math.cos(a) * r, O[1] + Math.sin(a) * r];
+}
+/* The van: in along a spoke, then round the ring to Harbour Square. */
+const ROUTE = (() => { const pts = [], a4 = SPOKES[DEPOT[1]], a1 = SPOKES[HOME[1]]; for (let i = 0; i <= 20; i++) { const r = lerp(RINGS[3], RINGS[2], i / 20); pts.push([O[0] + Math.cos(a4) * r, O[1] + Math.sin(a4) * r]); } for (let i = 1; i <= 60; i++) { const a = lerp(a4, a1, i / 60); pts.push([O[0] + Math.cos(a) * RINGS[2], O[1] + Math.sin(a) * RINGS[2]]); } let sum = 0; const len = pts.map((p, i) => (sum += i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0)); return { pts, len: len.map((l) => l / sum) }; })();
+const along = (k) => { const i = Math.max(1, ROUTE.len.findIndex((l) => l >= k)), a = ROUTE.pts[i - 1], b = ROUTE.pts[i], q = clamp((k - ROUTE.len[i - 1]) / (ROUTE.len[i] - ROUTE.len[i - 1])); return [lerp(a[0], b[0], q), lerp(a[1], b[1], q), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+function city(t) {
+  const g = g2; g.save(); g.clearRect(0, 0, 568, 776); g.lineCap = g.lineJoin = "round";
+  const zoom = seg(t, GO - .2, 1.4, io) - seg(t, THERE + .75, 1.2, io), z = 1 + .3 * zoom, fx = lerp(284, 330, zoom), fy = lerp(388, 462, zoom);
+  g.translate(284, lerp(388, 350, zoom)); g.scale(z, z); g.translate(-fx, -fy);
+  // Parks, river, streets
+  g.fillStyle = "#1b2622"; for (const [x, y, w, h, a] of [[120, 214, 120, 84, -.5], [410, 610, 150, 96, .4], [70, 560, 110, 130, .2]]) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 40); g.fill(); g.restore(); }
+  g.strokeStyle = "#1c2b30"; g.lineWidth = 62; g.beginPath(); g.moveTo(700, 60); g.bezierCurveTo(470, 180, 420, 300, 440, 420); g.bezierCurveTo(462, 560, 330, 640, 180, 640); g.bezierCurveTo(60, 640, -20, 720, -120, 860); g.stroke();
+  g.strokeStyle = "#2a2e31"; RINGS.forEach((r, i) => { g.lineWidth = i === 1 || i === 3 ? 7 : 4; g.beginPath(); g.arc(O[0], O[1], r, 0, TAU); g.stroke(); });
+  SPOKES.forEach((a, i) => { g.lineWidth = i % 3 ? 4 : 7; g.beginPath(); g.moveTo(O[0] + Math.cos(a) * (i % 3 ? 78 : 0), O[1] + Math.sin(a) * (i % 3 ? 78 : 0)); g.lineTo(O[0] + Math.cos(a) * 560, O[1] + Math.sin(a) * 560); g.stroke(); });
+  // Route
+  const drawn = seg(t, GO, .9, io), k = seg(t, GO + .5, THERE - GO - .5, (q) => (q < .5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2) * .5 + q * .5), gone = seg(t, THERE + .5, .6, soft);
+  if (drawn && gone < 1) { g.globalAlpha = 1 - gone; g.strokeStyle = "#f3f4f3"; g.lineWidth = 6; g.beginPath(); for (let i = 0; i < ROUTE.pts.length && ROUTE.len[i] <= drawn; i++) if (ROUTE.len[i] >= k - .012) g.lineTo(...ROUTE.pts[i]); g.stroke(); g.globalAlpha = 1; }
+  // Stations and riders
+  for (const s of stops) { const pop = spring(t, .15 + s.d * .0022, .5, .35); if (pop <= 0) continue; const r = Math.max(0, s.size * pop + Math.sin(t * 1.3 + s.p * 9) * .7); g.fillStyle = "#191b1d"; g.beginPath(); g.arc(s.x, s.y, r + 4, 0, TAU); g.fill(); g.fillStyle = s.p > .62 ? "#3f9f7d" : "#2f6f5a"; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); }
+  const ride = seg(t, .7, .8, soft); g.lineWidth = 5;
+  for (const q of riders) { const p = rider(q, t), b = rider(q, t - .28); if (Math.hypot(p[0] - b[0], p[1] - b[1]) > 40) continue; const f = q.round ? 1 : clamp((Math.hypot(p[0] - O[0], p[1] - O[1]) - 40) / 30); g.globalAlpha = ride * f; const grad = g.createLinearGradient(...b, ...p); grad.addColorStop(0, "rgba(111,227,180,0)"); grad.addColorStop(1, "rgba(111,227,180,.8)"); g.strokeStyle = grad; g.beginPath(); g.moveTo(...b); g.lineTo(...p); g.stroke(); g.fillStyle = "#b8f5dc"; g.beginPath(); g.arc(...p, 4, 0, TAU); g.fill(); } g.globalAlpha = 1;
+  // Depot
+  const [dx, dy] = at(...DEPOT), dk = spring(t, .8, .5, .3); g.save(); g.translate(dx, dy); g.scale(dk, dk); g.fillStyle = "#191b1d"; g.beginPath(); g.roundRect(-18, -18, 36, 36, 12); g.fill(); g.fillStyle = "#f3f4f3"; g.beginPath(); g.roundRect(-13, -13, 26, 26, 8); g.fill(); g.restore();
+  // Harbour Square
+  const [hx, hy] = at(...HOME), dry = seg(t, EMPTY + .6, .3, soft) - seg(t, THERE + .1, .3, soft), full = spring(t, THERE + .1, .6, .4), hk = spring(t, .5, .5, .3);
+  if (dry > 0) for (let i = 0; i < 2; i++) { const p = (t * .6 + i / 2) % 1; g.strokeStyle = `rgba(255,138,99,${dry * .8 * (1 - p)})`; g.lineWidth = 3; g.beginPath(); g.arc(hx, hy, 14 + p * 34, 0, TAU); g.stroke(); }
+  if (full > 0) { const p = clamp((t - THERE) / 1.1); g.strokeStyle = `rgba(111,227,180,${1 - p})`; g.lineWidth = 5 * (1 - p) + .1; g.beginPath(); g.arc(hx, hy, 14 + out(p) * 70, 0, TAU); g.stroke(); }
+  const hr = lerp(12, 17, full) * hk; g.fillStyle = "#191b1d"; g.beginPath(); g.arc(hx, hy, hr + 5, 0, TAU); g.fill(); g.fillStyle = dry > .5 ? WARN : MINT; g.beginPath(); g.arc(hx, hy, hr, 0, TAU); g.fill();
+  if (dry > .5) { g.fillStyle = "#191b1d"; g.beginPath(); g.arc(hx, hy, hr - 5, 0, TAU); g.fill(); }
+  // Van
+  if (t > GO + .3 && gone < 1) { const [x, y, a] = along(k), s = spring(t, GO + .3, .45, .3) * (1 - gone); g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); van(g); g.restore(); }
+  // Names
+  const name = (text, x, y, a) => { g.globalAlpha = a; g.font = `500 ${21 / z}px Aspekta`; const w = g.measureText(text).width; g.fillStyle = "#0f1011"; g.beginPath(); g.roundRect(x, y - 17 / z, w + 28 / z, 34 / z, 17 / z); g.fill(); g.fillStyle = TEXT; g.textBaseline = "middle"; g.textAlign = "left"; g.fillText(text, x + 14 / z, y + 1 / z); g.textBaseline = "alphabetic"; g.globalAlpha = 1; };
+  name("Harbour Square", hx - 132 / z, hy - 46 / z, seg(t, .9, .4, soft)); name("Depot", dx + 26 / z, dy, seg(t, 1, .4, soft));
+  g.restore();
+}
+function van(g) { g.fillStyle = "#0f1011"; g.beginPath(); g.roundRect(-22, -14, 44, 28, 9); g.fill(); g.fillStyle = "#f3f4f3"; g.beginPath(); g.roundRect(-18, -10, 36, 20, 6); g.fill(); g.fillStyle = "#0f1011"; g.beginPath(); g.roundRect(8, -7, 6, 14, 2.500); g.fill(); }
+
+/* Command palette */
+const ICON = { van: `<svg viewBox="0 0 28 28"><path d="M2 7h14v13H2zM16 11h6l4 5v4H16z"/><circle cx="8" cy="21" r="2.500"/><circle cx="20" cy="21" r="2.500"/></svg>`, pin: `<svg viewBox="0 0 28 28"><path d="M14 25s9-8 9-14.500a9 9 0 0 0-18 0C5 17 14 25 14 25z"/><circle cx="14" cy="11" r="3"/></svg>`, lock: `<svg viewBox="0 0 28 28"><path d="M6 13h16v11H6zM9 13V9a5 5 0 0 1 10 0v4"/></svg>`, doc: `<svg viewBox="0 0 28 28"><path d="M7 3h9l6 6v16H7zM11 15h7M11 20h7"/></svg>` };
+const LISTS = [[["pin", "Go to a station"], ["van", "Send a van"], ["lock", "Lock a bike"], ["doc", "Write the morning report"]], [["pin", "Open Harbour Square"], ["van", "Send a van to Harbour Square", 1], ["lock", "Close Harbour Square"], ["doc", "Harbour Square this week"]]];
+LISTS.forEach((l, i) => { $("set" + i).innerHTML = l.map(([icon, text, key]) => `<div class="it">${ICON[icon]}<span>${text}</span>${key ? `<span class="key">Enter</span>` : ""}</div>`).join(""); });
+const TYPED = "harbour", KEYS = [0, .13, .24, .37, .47, .6, .7];
+function command(t) {
+  const up = spring(t, OPEN, .42, .16) * (1 - seg(t, ENTER + .1, .2, soft)), el = $("cmd");
+  $("shade").style.opacity = .62 * (seg(t, OPEN, .3, soft) - seg(t, ENTER + .1, .3, soft));
+  el.style.visibility = up > .005 ? "visible" : "hidden"; el.style.opacity = clamp(up * 1.5); el.style.transform = `translateY(${(1 - up) * -18}px) scale(${lerp(.95, 1, up)})`;
+  const n = KEYS.filter((k) => t >= TYPE + k).length; put($("typed"), TYPED.slice(0, n)); $("hint").style.display = n ? "none" : ""; $("caret").style.opacity = n && t < TYPE + .9 ? 1 : (t * 1.6) % 1 < .55 ? 1 : 0;
+  const swap = seg(t, TYPE + .3, .2, soft); $("set0").style.opacity = 1 - seg(t, TYPE + .18, .12, soft); $("set1").style.opacity = swap; $("set1").style.transform = `translateY(${(1 - swap) * 10}px)`;
+  const down = spring(t, TYPE + 1.12, .35, .12), hit = seg(t, ENTER - .08, .08, soft) - seg(t, ENTER + .06, .2, soft);
+  $("sel").style.transform = `translateY(${down * 74}px) scale(${1 - .02 * hit})`; $("sel").style.background = hit > .4 ? "#4d5357" : "";
+  document.querySelector("#cmd .it .key").style.opacity = clamp(down);
+  const k = seg(t, OPEN - .2, .12, soft) - seg(t, OPEN + .1, .3, soft); $("k").style.transform = `scale(${1 - .1 * k})`; $("k").style.background = k > .3 ? "#565b5f" : "";
+}
+
+const g3 = surface($("badge"), 56, 56);
+function job(t) {
+  const k = spring(t, GO + .1, .55, .15), done = seg(t, THERE + .1, .4), el = $("job"); el.style.visibility = k > .003 ? "visible" : "hidden"; el.style.transform = `translateY(${(1 - k) * 130}px)`;
+  put($("j1"), t < THERE + .1 ? "Van 3 to Harbour Square" : "Harbour Square is back"); put($("j2"), t < THERE + .1 ? "Carrying 14 bikes" : "14 bikes ready to ride"); put($("j3"), t < THERE + .1 ? `${minutes(t)} min` : "Done");
+  const g = g3, way = clamp((t - GO - .5) / (THERE - GO - .5)); g.clearRect(0, 0, 56, 56); g.lineCap = g.lineJoin = "round"; g.lineWidth = 5; g.strokeStyle = "#454a4e"; g.beginPath(); g.arc(28, 28, 24, 0, TAU); g.stroke();
+  if (way > 0) { g.strokeStyle = MINT; g.beginPath(); g.arc(28, 28, 24, -Math.PI / 2, -Math.PI / 2 + TAU * way); g.stroke(); }
+  if (done > 0) { g.fillStyle = MINT; g.beginPath(); g.arc(28, 28, 26 * done, 0, TAU); g.fill(); const c = seg(t, THERE + .3, .35, soft); if (c > 0) { g.strokeStyle = "#0f1011"; g.beginPath(); g.moveTo(18, 29); const a = clamp(c * 2.2), b = clamp(c * 1.83 - .83); g.lineTo(lerp(18, 25, a), lerp(29, 36, a)); if (b) g.lineTo(lerp(25, 39, b), lerp(36, 21, b)); g.stroke(); } }
+  else { g.save(); g.translate(28, 28); g.scale(.72, .72); van(g); g.restore(); }
+}
+
+function render(t) {
+  big(t); put($("trips"), comma(lerp(16900, 18406, seg(t, 0, 1.45)) + Math.floor(Math.max(0, t - 1.5) * 2.4))); put($("free"), comma(lerp(3400, 2951, seg(t, 0, 1.45)) - (Math.round(bikes(t)) - 1284)));
+  const [nx, ny] = chart(t); stations(t); city(t); command(t); job(t);
+  const come = seg(t, .9, HOVER - .8, io), leave = seg(t, HOVERED, .9, soft), a = $("arrow");
+  a.style.opacity = seg(t, .9, .3, soft) - seg(t, OPEN - .3, .3, soft); a.style.transform = `translate(${lerp(lerp(700, nx, come), 1080, leave) - 3}px,${lerp(lerp(620, ny + 26, come), 700, leave)}px)`;
+}
+
+const still = new URLSearchParams(location.search).get("t");
+addEventListener("load", async () => {
+  if (still !== null) { await document.fonts.load("500 20px Aspekta"); return render(+still); }
+  document.fonts.load("500 20px Aspekta");
+  const start = performance.now() + 600;
+  const frame = () => { render(Math.max(0, (performance.now() - start) / 1000)); requestAnimationFrame(frame); };
+  frame();
+});
+</script>
+</body>
+</html>

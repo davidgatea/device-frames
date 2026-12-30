@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+/dist/
+/films/
+/tools/out/
+/tools/footage/
+__pycache__/

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Lull</title>
+<style>
+@font-face{font-family:Aspekta;font-weight:400;src:url(fonts/Aspekta-400.woff2)}
+@font-face{font-family:Aspekta;font-weight:500;src:url(fonts/Aspekta-500.woff2)}
+@font-face{font-family:Aspekta;font-weight:600;src:url(fonts/Aspekta-600.woff2)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#100d0c}
+body{font:500 19px/1.2 Aspekta,system-ui,sans-serif;color:#fff;letter-spacing:-.02em;-webkit-font-smoothing:antialiased;user-select:none;cursor:default}
+#app{position:relative;width:393px;height:852px;margin:0 auto;overflow:hidden;background:#100d0c}
+.abs{position:absolute;left:0;top:0;transform-origin:0 0}
+svg{display:block;overflow:visible}
+.dim{color:#a39a95}
+#head{left:24px;top:76px;width:345px}
+#head h1{font-weight:500;font-size:44px;line-height:1.02;letter-spacing:-.045em}
+#head p{font-size:19px;margin-bottom:8px}
+.lamp-card{position:absolute;overflow:hidden;background:#1d1816;border-radius:36px}
+.lamp-card .glow{position:absolute;inset:0}
+.lamp-card svg{position:absolute}
+.lamp-card .t{position:absolute;left:20px;bottom:18px;right:16px}
+.lamp-card .t b{display:block;font-weight:500;font-size:21px}
+.lamp-card .t span{font-size:18px}
+#dock{left:24px;top:732px;width:345px;height:72px;border-radius:36px;background:#2a2421;display:flex;padding:6px}
+#dock span{flex:1;display:grid;place-items:center;border-radius:30px;font-size:19px;color:#b9afa9}
+#dock span:first-child{background:#fff;color:#100d0c}
+#main .glow{position:absolute;inset:0}
+#name{white-space:nowrap;font-size:21px}
+#pct{white-space:nowrap;font-weight:500;font-size:112px;line-height:.9;letter-spacing:-.06em}
+#pct i{font-style:normal;font-size:.5em;letter-spacing:-.03em;}
+#back{left:20px;top:68px;width:48px;height:48px;border-radius:24px;background:#ffffff1f;display:grid;place-items:center}
+#ruler{position:absolute;left:327px;top:248px;width:44px;height:300px}
+#tones{left:24px;top:650px;width:345px;display:flex;justify-content:space-between;align-items:center}
+#tones div{width:62px;height:62px;border-radius:31px;position:relative}
+#ring{position:absolute;left:0;top:0;width:78px;height:78px;border:3px solid #fff;border-radius:39px}
+#timer{transform-origin:50% 50%;left:24px;top:738px;width:345px;height:66px;border-radius:33px;background:#fff;color:#100d0c;overflow:hidden;font-size:21px}
+#timer div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px}
+#shade{inset:0;background:#000;opacity:0}
+#sheet{left:8px;top:0;width:377px;height:478px;border-radius:44px;background:#241e1b;padding:30px 24px}
+#sheet h2{font-weight:500;font-size:30px;letter-spacing:-.04em}
+#sheet p{font-size:19px;margin-top:6px}
+#curve{position:absolute;left:24px;top:116px;width:329px;height:160px}
+#seg{position:absolute;left:16px;top:296px;width:345px;height:68px;border-radius:34px;background:#372f2b;padding:6px}
+#seg i{position:absolute;left:6px;top:6px;width:83.25px;height:56px;border-radius:28px;background:#fff}
+#seg div{position:relative;display:flex}
+#seg span{flex:1;height:56px;display:grid;place-items:center;font-size:20px;color:#c9c0ba}
+#set{position:absolute;left:16px;top:380px;width:345px;height:72px;border-radius:36px;display:grid;place-items:center;font-size:22px;color:#100d0c}
+#touch{width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:27px;background:#ffffff66;border:2px solid #ffffffb3;transform-origin:50% 50%;opacity:0}
+#grain{inset:0;opacity:.38;pointer-events:none;mix-blend-mode:overlay}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="off" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3c33"/><stop offset="1" stop-color="#4a2a25"/></linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a413c"/><stop offset=".45" stop-color="#7d716a"/><stop offset="1" stop-color="#3b3330"/></linearGradient>
+  </defs>
+</svg>
+<div id="app">
+  <div class="abs" id="home">
+    <div class="abs" id="head"><p class="dim">Good evening, Ines</p><h1 id="count">No lamps on</h1></div>
+    <div class="lamp-card" id="globe" style="left:24px;top:486px;width:166px;height:226px">
+      <div class="glow"></div>
+      <svg style="left:33px;top:30px" width="100" height="116" viewBox="0 0 100 116"><defs><radialGradient id="ball" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="var(--a)"/><stop offset=".55" stop-color="var(--a)"/><stop offset="1" stop-color="var(--b)"/></radialGradient></defs><rect x="46" y="84" width="8" height="24" fill="url(#stem)"/><rect x="24" y="104" width="52" height="10" rx="5" fill="url(#stem)"/><circle cx="50" cy="46" r="42" fill="#463b36"/><circle class="on" cx="50" cy="46" r="42" fill="url(#ball)"/></svg>
+      <div class="t"><b>Globe</b><span class="dim">Off</span></div>
+    </div>
+    <div class="lamp-card" id="paper" style="left:203px;top:486px;width:166px;height:226px">
+      <div class="glow"></div>
+      <svg style="left:38px;top:0" width="90" height="146" viewBox="0 0 90 146"><rect x="43.500" y="-6" width="3" height="40" fill="#6d625c"/><g fill="#463b36" id="ribs"></g><g class="on" id="ribsOn"></g></svg>
+      <div class="t"><b>Paper</b><span class="dim">Off</span></div>
+    </div>
+  </div>
+
+  <div class="abs lamp-card" id="main">
+    <div class="glow"></div>
+    <svg id="mush" class="abs" width="240" height="260" viewBox="0 0 240 260">
+      <defs>
+        <radialGradient id="lit" cx=".5" cy="1.04" r="1.02"><stop offset="0" stop-color="var(--a)"/><stop offset=".5" stop-color="var(--b)"/><stop offset="1" stop-color="var(--c)"/></radialGradient>
+        <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a)" stop-opacity=".95"/><stop offset="1" stop-color="var(--b)" stop-opacity="0"/></linearGradient>
+        <linearGradient id="foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a)" stop-opacity=".8"/><stop offset="1" stop-color="var(--b)" stop-opacity=".1"/></linearGradient>
+      </defs>
+      <ellipse class="on" cx="120" cy="244" rx="134" ry="15" fill="var(--b)" opacity=".5" id="pool"/>
+      <path d="M104 104h32c-1 50 2 92 12 128H92c10-36 13-78 12-128z" fill="url(#stem)"/>
+      <path class="on" d="M104 104h32c-1 50 2 92 12 128H92c10-36 13-78 12-128z" fill="url(#spill)"/>
+      <path d="M62 246c0-12 24-20 58-20s58 8 58 20z" fill="url(#stem)"/>
+      <path class="on" d="M62 246c0-12 24-20 58-20s58 8 58 20z" fill="url(#foot)"/>
+      <ellipse cx="120" cy="113" rx="95" ry="11.5" fill="#2b201d"/>
+      <ellipse class="on" cx="120" cy="113" rx="96" ry="12" fill="var(--a)"/>
+      <path id="cap" d="M12 108C12 46 58 8 120 8s108 38 108 100c0 9-48 5-108 5S12 117 12 108z" fill="url(#off)"/>
+      <path class="on" d="M12 108C12 46 58 8 120 8s108 38 108 100c0 9-48 5-108 5S12 117 12 108z" fill="url(#lit)"/>
+    </svg>
+  </div>
+  <div class="abs" id="name">Mushroom</div>
+  <div class="abs" id="pct"></div>
+
+  <div class="abs" id="detail">
+    <div class="abs" id="back"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l-7 7 7 7"/></svg></div>
+    <svg id="ruler" viewBox="0 0 44 300"></svg>
+    <div class="abs" id="tones"><b id="ring"></b></div>
+    <div class="abs" id="timer"><div id="lab1">Sleep timer</div><div id="lab2"><svg width="26" height="26" viewBox="-13 -13 26 26" fill="none" stroke-width="4"><circle r="10" stroke="#100d0c" stroke-opacity=".16"/><circle id="arc" r="10" stroke="#100d0c" stroke-linecap="round" transform="rotate(-90)" pathLength="1" stroke-dasharray="1 1"/></svg><span id="left">Dark in 30:00</span></div></div>
+  </div>
+
+  <div class="abs" id="dock"><span>Lamps</span><span>Rooms</span><span>Sleep</span></div>
+  <div class="abs" id="shade"></div>
+  <div class="abs" id="sheet">
+    <h2>Fade out slowly</h2><p class="dim" id="by">Dark by 22:50</p>
+    <svg id="curve" viewBox="0 0 329 160"><path id="area" /><path id="line" fill="none" stroke-width="5" stroke-linecap="round"/><path d="M2 156H327" stroke="#4a403b" stroke-width="3" stroke-linecap="round"/><circle id="sun" r="10" fill="#fff"/></svg>
+    <div id="seg"><i></i><div><span>10</span><span>20</span><span>30</span><span>45</span></div></div>
+    <div id="set">Start</div>
+  </div>
+  <div class="abs" id="touch"></div>
+  <canvas class="abs" id="grain" width="393" height="852"></canvas>
+</div>
+
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const out = (k) => 1 - (1 - k) ** 4, io = (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), soft = (k) => k * k * (3 - 2 * k);
+const seg = (t, a, d, e = out) => e(clamp((t - a) / d));
+const spring = (t, a, d = .6, bounce = .15) => {
+  const x = t - a; if (x <= 0) return 0;
+  const z = 1 - bounce, w = 2 * Math.PI / d;
+  if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x);
+  const q = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * x) * (Math.cos(q * x) + z * w / q * Math.sin(q * x));
+};
+const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const $ = (id) => document.getElementById(id), all = (el, q) => [...el.querySelectorAll(q)];
+const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const mix = (a, b, k) => a.map((v, i) => Math.round(lerp(v, b[i], k)));
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+/* The colours a lamp can have: heart, body, edge. */
+const TONES = [
+  { a: [255, 239, 205], b: [255, 166, 77], c: [214, 84, 32] },
+  { a: [255, 214, 170], b: [255, 112, 58], c: [190, 44, 26] },
+  { a: [255, 210, 214], b: [255, 92, 116], c: [170, 28, 72] },
+  { a: [250, 244, 236], b: [226, 203, 178], c: [146, 112, 90] },
+];
+const START = 1, PICK = 2;
+$("tones").insertAdjacentHTML("beforeend", TONES.map((t) => `<div style="background:radial-gradient(circle at 50% 78%,${rgb(t.a)},${rgb(t.b)} 52%,${rgb(t.c)})"></div>`).join(""));
+{
+  const rib = (i, fill) => { const y = 34 + i * 12.6, w = 42 * Math.sqrt(1 - ((i - 3.5) / 4.6) ** 2); return `<rect x="${45 - w}" y="${y}" width="${w * 2}" height="11" rx="5.5" ${fill}/>`; };
+  $("ribs").innerHTML = Array.from({ length: 8 }, (_, i) => rib(i, "")).join("");
+  $("ribsOn").innerHTML = Array.from({ length: 8 }, (_, i) => rib(i, `fill="${i > 1 && i < 6 ? "var(--a)" : "var(--b)"}"`)).join("");
+  $("ruler").innerHTML = Array.from({ length: 31 }, (_, i) => `<rect y="${300 - i * 10 - 2}" height="4" rx="2" fill="#fff"/>`).join("") + `<rect id="mark" height="8" rx="4" x="0" width="44" fill="#fff"/>`;
+  const g = $("grain").getContext("2d"), im = g.createImageData(393, 852), r = random(3);
+  for (let i = 0; i < im.data.length; i += 4) { const v = 128 + (r() - .5) * 34; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
+const ticks = all($("ruler"), "rect:not(#mark)");
+
+function light(el, tone, level) {
+  el.style.setProperty("--a", rgb(tone.a)); el.style.setProperty("--b", rgb(tone.b)); el.style.setProperty("--c", rgb(tone.c));
+  for (const on of all(el, ".on")) on.style.opacity = clamp((on.id === "pool" ? .5 : 1) * level ** .55);
+}
+const glow = (tone, level, x, y, r, base = [29, 24, 22]) => {
+  const near = mix(base, tone.b, .86 * level), mid = mix(base, tone.c, .66 * level), far = mix(base, tone.c, .16 * level);
+  return `radial-gradient(circle ${r}px at ${x}px ${y}px,${rgb(near)},${rgb(mix(near, mid, .55))} 24%,${rgb(mid)} 44%,${rgb(mix(mid, far, .6))} 68%,${rgb(far)} 100%)`;
+};
+
+/* Taps and the drag, in one list, so the finger and the result can not drift apart. */
+const TAP_CARD = 1.55, OPEN = 1.75, DRAG = 2.95, DRAGGED = 4.65, TAP_TONE = 5.35, TAP_TIMER = 6.55, SHEET = 6.7, TAP_30 = 7.85, TAP_SET = 9.15, CLOSE = 9.45;
+const press = (t, at) => soft(clamp((t - at + .12) / .12)) * (1 - soft(clamp((t - at - .02) / .22)));
+const HAND = [
+  [.9, 300, 470, 0], [1.4, 214, 330, 1], [1.62, 214, 330, 1], [1.95, 218, 338, 0],
+  [2.5, 187, 530, 0], [2.85, 187, 510, 1], [DRAG, 187, 510, 1], [DRAGGED, 187, 330, 1], [4.85, 187, 326, 0],
+  [4.95, 230, 610, 0], [5.25, 247, 681, 1], [5.42, 247, 681, 1], [5.7, 247, 684, 0],
+  [6.1, 210, 740, 0], [6.42, 196, 771, 1], [6.62, 196, 771, 1], [6.9, 196, 771, 0],
+  [7.3, 200, 690, 0], [7.72, 241, 682, 1], [7.92, 241, 682, 1], [8.2, 241, 684, 0],
+  [8.7, 210, 750, 0], [9.02, 196, 770, 1], [9.22, 196, 770, 1], [9.5, 196, 772, 0],
+];
+function hand(t) {
+  let i = HAND.findIndex((h) => h[0] > t); if (i <= 0) return i ? HAND.at(-1) : HAND[0];
+  const [a, b] = [HAND[i - 1], HAND[i]], k = b[0] === DRAGGED ? io((t - a[0]) / (b[0] - a[0])) : soft((t - a[0]) / (b[0] - a[0]));
+  return [t, lerp(a[1], b[1], k), lerp(a[2], b[2], k), lerp(a[3], b[3], k)];
+}
+const place = (el, x, y, s = 1) => { el.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+
+function render(t) {
+  const open = spring(t, OPEN, .62, .12), o = clamp(open);
+  const on = [seg(t, 0, .9), seg(t, .3, .9), seg(t, .6, .9)];
+  const lift = io(clamp((t - DRAG) / (DRAGGED - DRAG)));
+  const fade = seg(t, 9.9, 2.1, soft);
+  let level = lerp(lerp(0, .4, on[0]), .86, lift) - .1 * fade;
+  const picked = seg(t, TAP_TONE, .7, soft), hue = { a: mix(TONES[START].a, TONES[PICK].a, picked), b: mix(TONES[START].b, TONES[PICK].b, picked), c: mix(TONES[START].c, TONES[PICK].c, picked) };
+
+  // Home
+  const lamps = on.filter((v, i) => t > i * .3 + .12).length;
+  put($("count"), ["No lamps on", "One lamp on", "Two lamps on", "Three lamps on"][lamps]);
+  $("home").style.opacity = 1 - seg(t, OPEN, .22, soft); place($("home"), 0, o * -14);
+  [["globe", 1, 0, .62], ["paper", 2, 3, .5]].forEach(([id, i, tone, full]) => {
+    const el = $(id), l = on[i] * full; light(el, TONES[tone], l);
+    el.firstElementChild.style.background = glow(TONES[tone], l, 83, i === 1 ? 76 : 80, 190);
+    put(el.querySelector("span"), l > .02 ? `${Math.round(l * 100)}%` : "Off");
+  });
+  $("dock").style.opacity = 1 - seg(t, OPEN, .2, soft); place($("dock"), 0, open * 40);
+
+  // The lamp card becomes the screen
+  const main = $("main"), p = 1 - .03 * press(t, TAP_CARD) * (1 - o);
+  const x = lerp(24, 0, open), y = lerp(188, 0, open), w = lerp(345, 393, open), h = lerp(284, 852, open);
+  main.style.cssText = `left:0;top:0;width:${w}px;height:${h}px;border-radius:${lerp(36, 0, o ** 4)}px;transform-origin:50% 50%;transform:translate(${x}px,${y}px) scale(${p});z-index:1`;
+  const ls = lerp(.86, 1.24, open), lx = lerp(97, 187 - 120 * 1.24, open), ly = lerp(38, 300, open);
+  $("mush").style.transform = `translate(${lx}px,${ly}px) scale(${ls})`;
+  light(main, hue, level);
+  main.firstElementChild.style.background = glow(hue, level, lx + 120 * ls, ly + 100 * ls, lerp(330, 640, open), mix([29, 24, 22], [16, 13, 12], o));
+  const name = $("name"), pct = $("pct");
+  name.style.zIndex = pct.style.zIndex = 2;
+  name.style.transform = `translate(${lerp(44, 82, open) }px,${lerp(400, 80, open)}px) scale(${lerp(1, 1.1, open) * lerp(p, 1, o)})`;
+  const ps = lerp(.17, 1, open); pct.style.transform = `translate(${lerp(44, 24, open)}px,${lerp(430, 142, open)}px) scale(${ps})`;
+  pct.style.opacity = lerp(.72, 1, o);
+  const pc = `${Math.max(0, Math.round(level * 100))}<i>%</i>`; if (pct.dataset.v !== pc) { pct.dataset.v = pc; pct.innerHTML = pc; }
+  pct.lastElementChild.style.cssText = `font-size:${lerp(1, .5, o)}em;vertical-align:${lerp(0, .62, o)}em;margin-left:${lerp(0, .06, o)}em`;
+
+  // Controls of the open lamp
+  const d = $("detail"); d.style.zIndex = 3; d.style.visibility = o > 0 ? "visible" : "hidden";
+  const c = (delay) => spring(t, OPEN + delay, .6, .1);
+  $("back").style.opacity = clamp(c(.12)); $("back").style.transform = `scale(${lerp(.6, 1, c(.12))})`;
+  $("ruler").style.opacity = clamp(c(.2));
+  const held = seg(t, DRAG - .1, .25, soft) * (1 - seg(t, DRAGGED + .05, .4, soft));
+  const at = level * 30;
+  ticks.forEach((r, i) => { const near = Math.exp(-(((i - at) / 2.6) ** 2)), k = clamp((c(.15 + i * .006))), wide = (12 + near * (12 + 14 * held)) * k; r.setAttribute("width", wide.toFixed(2)); r.setAttribute("x", (44 - wide).toFixed(2)); r.setAttribute("opacity", i <= at ? .95 : .3); });
+  const mark = $("mark"), mw = lerp(30, 44, held); mark.setAttribute("y", (300 - at * 10 - 4).toFixed(2)); mark.setAttribute("x", 44 - mw); mark.setAttribute("width", mw);
+  $("tones").style.opacity = clamp(c(.22)); place($("tones"), 0, (1 - c(.22)) * 30);
+  const cx = [31, 125.33, 219.66, 314], rk = spring(t, TAP_TONE, .5, .2);
+  $("ring").style.transform = `translate(${lerp(cx[START], cx[PICK], rk) - 39}px,-8px) scale(${1 - .08 * press(t, TAP_TONE)})`;
+  all($("tones"), "div").forEach((el, i) => { el.style.transform = `scale(${i === PICK ? 1 - .12 * press(t, TAP_TONE) : 1})`; });
+  const running = seg(t, CLOSE + .2, .4, soft);
+  $("timer").style.opacity = clamp(c(.28)); $("timer").style.transform = `translateY(${(1 - c(.28)) * 36}px) scale(${1 - .04 * press(t, TAP_TIMER)})`;
+  $("lab1").style.opacity = 1 - clamp(running * 2); $("lab2").style.opacity = clamp(running * 2 - 1);
+  $("lab1").style.transform = `translateY(${-running * 16}px)`; $("lab2").style.transform = `translateY(${(1 - running) * 16}px)`;
+  const secs = 1800 - Math.max(0, Math.floor((t - CLOSE - .3) * 1)); put($("left"), `Dark in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`);
+  $("arc").setAttribute("stroke-dasharray", `${lerp(0, .97, seg(t, CLOSE + .35, .9))} 2`);
+
+  // The sheet
+  const up = spring(t, SHEET, .5, .1) - spring(t, CLOSE, .55, 0);
+  $("shade").style.opacity = .5 * clamp(up); $("shade").style.zIndex = 4;
+  const sheet = $("sheet"); sheet.style.zIndex = 5; sheet.style.transform = `translateY(${lerp(870, 366, up)}px)`; sheet.style.visibility = up > .001 ? "visible" : "hidden";
+  const pick = spring(t, TAP_30, .5, .16), pk = seg(t, TAP_30, .6, io), slot = lerp(1, 2, pick);
+  $("seg").firstElementChild.style.transform = `translateX(${slot * 83.25}px)`;
+  all($("seg"), "span").forEach((el, i) => { const k = clamp(1 - Math.abs(i - slot)); el.style.color = rgb(mix([201, 192, 186], [16, 13, 12], k)); });
+  put($("by"), `Dark by ${["22:50", "22:51", "22:52", "22:53", "22:54", "22:55", "22:56", "22:57", "22:58", "22:59", "23:00"][Math.round(pk * 10)]}`);
+  const end = lerp(150, 238, pk), drawn = seg(t, SHEET + .25, .7, soft), f = (x) => 14 + 136 * (1 - (1 + Math.cos(Math.PI * clamp(x / end))) / 2);
+  let line = ""; const stop = 6 + 317 * drawn; for (let i = 6; i <= stop; i += 3) line += `${line ? "L" : "M"}${i} ${f(i).toFixed(2)}`;
+  if (!line) line = "M6 14";
+  $("line").setAttribute("d", line); $("line").setAttribute("stroke", rgb(hue.b)); $("area").setAttribute("d", `${line}L${stop} 156L6 156Z`); $("area").setAttribute("fill", rgb(hue.b, .2));
+  $("sun").setAttribute("cx", 6 + (stop - 6) * 0 + end * .5 * drawn); $("sun").setAttribute("cy", f(end * .5 * drawn));
+  $("set").style.background = rgb(mix(hue.b, [255, 255, 255], .12)); $("set").style.transform = `scale(${1 - .04 * press(t, TAP_SET)})`;
+
+  // Finger
+  const [, fx, fy, fa] = hand(t), touch = $("touch"), down = Math.max(...[TAP_CARD, TAP_TONE, TAP_TIMER, TAP_30, TAP_SET].map((a) => press(t, a)), held);
+  touch.style.cssText = `opacity:${fa};z-index:9;transform:translate(${fx}px,${fy}px) scale(${lerp(1.25, .86, down)})`;
+  $("grain").style.zIndex = 8;
+}
+
+const still = new URLSearchParams(location.search).get("t");
+addEventListener("load", () => {
+  if (still !== null) return render(+still);
+  const start = performance.now() + 600;
+  const frame = () => { render(Math.max(0, (performance.now() - start) / 1000)); requestAnimationFrame(frame); };
+  frame();
+});
+</script>
+</body>
+</html>

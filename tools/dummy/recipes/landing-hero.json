@@ -1,0 +1,1 @@
+{"url": "../landing.html", "view": "laptop", "cursor": false, "settle": 0.6, "css": "a.btn[href='#start'].dark:not(nav a), a.btn.pale { visibility: hidden }", "steps": [{"wait": 9}]}

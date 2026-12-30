@@ -1,0 +1,199 @@
+{
+  "size": "wide",
+  "set": {
+    "name": "colour",
+    "color": "#cfe3d6"
+  },
+  "fadeOut": 0.35,
+  "shots": [
+    {
+      "for": 2.3,
+      "devices": [
+        {
+          "model": "desktop-studio",
+          "finish": "silver",
+          "video": "../footage/dashboard.mp4",
+          "from": 0.3
+        },
+        {
+          "model": "phone-air",
+          "finish": "cream",
+          "video": "../footage/rider.mp4",
+          "statusBar": "light",
+          "x": 31,
+          "z": 52,
+          "turn": -8,
+          "from": 0
+        }
+      ],
+      "camera": [
+        {
+          "at": 0,
+          "yaw": -30,
+          "pitch": 6,
+          "look": [
+            0.24,
+            0.34
+          ],
+          "zoom": 2.6
+        },
+        {
+          "at": 2.3,
+          "yaw": -23,
+          "pitch": 6,
+          "look": [
+            0.3,
+            0.34
+          ],
+          "zoom": 2.7,
+          "ease": "linear"
+        }
+      ],
+      "effects": {
+        "dof": 0.4
+      }
+    },
+    {
+      "for": 2.5,
+      "devices": [
+        {
+          "model": "desktop-studio",
+          "finish": "silver",
+          "video": "../footage/dashboard.mp4",
+          "from": 8.7
+        },
+        {
+          "model": "phone-air",
+          "finish": "cream",
+          "video": "../footage/rider.mp4",
+          "statusBar": "light",
+          "x": 31,
+          "z": 52,
+          "turn": -8,
+          "from": 0
+        }
+      ],
+      "camera": [
+        {
+          "at": 0,
+          "yaw": 20,
+          "pitch": 6,
+          "look": [
+            0.76,
+            0.42
+          ],
+          "zoom": 2.5
+        },
+        {
+          "at": 2.5,
+          "yaw": 14,
+          "pitch": 6,
+          "look": [
+            0.78,
+            0.42
+          ],
+          "zoom": 2.6,
+          "ease": "linear"
+        }
+      ],
+      "effects": {
+        "dof": 0.4
+      }
+    },
+    {
+      "for": 3,
+      "devices": [
+        {
+          "model": "desktop-studio",
+          "finish": "silver",
+          "video": "../footage/dashboard.mp4",
+          "from": 11
+        },
+        {
+          "model": "phone-air",
+          "finish": "cream",
+          "video": "../footage/rider.mp4",
+          "statusBar": "light",
+          "x": 31,
+          "z": 52,
+          "turn": -8,
+          "from": 3.0
+        }
+      ],
+      "camera": [
+        {
+          "at": 0,
+          "on": "phone",
+          "yaw": 18,
+          "pitch": 4,
+          "look": [
+            0.44,
+            0.45
+          ],
+          "zoom": 1.5
+        },
+        {
+          "at": 3,
+          "on": "phone",
+          "yaw": 8,
+          "pitch": 4,
+          "look": [
+            0.44,
+            0.47
+          ],
+          "zoom": 1.62,
+          "ease": "linear"
+        }
+      ],
+      "effects": {
+        "dof": 0.45
+      }
+    },
+    {
+      "for": 5.4,
+      "devices": [
+        {
+          "model": "desktop-studio",
+          "finish": "silver",
+          "video": "../footage/dashboard.mp4",
+          "from": 10.9
+        },
+        {
+          "model": "phone-air",
+          "finish": "cream",
+          "video": "../footage/rider.mp4",
+          "statusBar": "light",
+          "x": 31,
+          "z": 52,
+          "turn": -8,
+          "from": 6.0
+        }
+      ],
+      "camera": [
+        {
+          "at": 0,
+          "yaw": 22,
+          "pitch": 10,
+          "fill": 0.86
+        },
+        {
+          "at": 2.8,
+          "yaw": -2,
+          "pitch": 6,
+          "fill": 0.9,
+          "ease": "glide"
+        },
+        {
+          "at": 5.4,
+          "yaw": -6,
+          "pitch": 6,
+          "fill": 0.93,
+          "ease": "out"
+        }
+      ],
+      "effects": {
+        "dof": 0.15
+      }
+    }
+  ]
+}

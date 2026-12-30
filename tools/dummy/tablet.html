@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Allot</title>
+<style>
+@font-face{font-family:Aspekta;font-weight:400;src:url(fonts/Aspekta-400.woff2)}
+@font-face{font-family:Aspekta;font-weight:500;src:url(fonts/Aspekta-500.woff2)}
+@font-face{font-family:Aspekta;font-weight:600;src:url(fonts/Aspekta-600.woff2)}
+:root{--ink:#23301b}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#d3e2a9}
+body{font:500 20px/1.2 Aspekta,system-ui,sans-serif;color:var(--ink);letter-spacing:-.02em;-webkit-font-smoothing:antialiased;user-select:none;cursor:default}
+#app{position:relative;width:1194px;height:834px;margin:0 auto;overflow:hidden}
+#garden{position:absolute;inset:0;width:1194px;height:834px;display:block}
+#month{position:absolute;left:44px;top:12px;height:94px;overflow:hidden;font-size:68px;line-height:94px;letter-spacing:-.05em;width:420px}
+#month span{position:absolute;left:0;top:0;white-space:nowrap}
+#yield{position:absolute;right:264px;top:28px;height:60px;padding:0 24px 0 20px;border-radius:30px;background:#fff;display:flex;align-items:center;gap:12px;font-size:23px}
+#yield b{font-weight:500;min-width:64px;text-align:right}
+#yield svg{display:block}
+#tray{position:absolute;right:16px;top:16px;width:232px;height:802px;border-radius:40px;background:#fff;padding:14px}
+#tray h2{font-weight:500;font-size:27px;letter-spacing:-.035em;padding:12px 12px 16px;display:flex;justify-content:space-between;align-items:center}
+.seed{position:relative;height:132px;border-radius:28px;margin-bottom:10px;overflow:hidden}
+.seed canvas{position:absolute;left:0;top:0;width:204px;height:132px}
+.seed span{position:absolute;left:18px;bottom:15px;font-size:22px}
+#year{position:absolute;left:24px;top:662px;width:906px;height:148px;border-radius:36px;background:#fff;overflow:hidden}
+#year .m{position:absolute;top:12px;width:108px;height:48px;display:grid;place-items:center;font-size:21px}
+#pill{position:absolute;top:12px;left:21px;width:108px;height:48px;border-radius:24px;background:var(--ink)}
+#line{position:absolute;top:60px;left:73.500px;width:3px;height:80px;border-radius:2px;background:var(--ink)}
+.bar{position:absolute;height:9px;border-radius:5px;transform-origin:0 50%}
+#tip{position:absolute;left:286px;top:388px;height:76px;padding:8px 8px 8px 26px;border-radius:38px;background:#fff;display:flex;align-items:center;gap:22px;font-size:21px;white-space:nowrap;transform-origin:50% 100%}
+#tip b{font-weight:500;height:60px;border-radius:30px;padding:0 24px;display:grid;place-items:center;background:var(--ink);color:#fff}
+.tag{position:absolute;height:48px;padding:0 20px;border-radius:24px;background:#fff;display:flex;align-items:center;font-size:21px;white-space:nowrap;transform-origin:50% 50%}
+#ghost{position:absolute;left:-75px;top:-75px;width:150px;height:150px;pointer-events:none}
+#touch{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:28px;background:#ffffff80;border:2px solid #fff;box-shadow:0 0 0 1.5px #23301b33}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="garden"></canvas>
+  <div id="month"></div>
+  <div id="yield"><svg width="30" height="28" viewBox="0 0 30 28" fill="none" stroke="#23301b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h24l-3 13H6zM9 12c0-13 12-13 12 0"/></svg>Harvest<b id="kg">0 kg</b></div>
+  <div id="year"></div>
+  <div id="tray"><h2>Plants</h2></div>
+  <div id="tip">Basil keeps greenfly away<b>Add basil</b></div>
+  <canvas id="ghost"></canvas>
+  <div id="touch"></div>
+</div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const out = (k) => 1 - (1 - k) ** 4, io = (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), soft = (k) => k * k * (3 - 2 * k);
+const seg = (t, a, d, e = out) => e(clamp((t - a) / d));
+const spring = (t, a, d = .6, bounce = .2) => {
+  const x = t - a; if (x <= 0) return 0;
+  const z = 1 - bounce, w = 2 * Math.PI / d;
+  if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x);
+  const q = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * x) * (Math.cos(q * x) + z * w / q * Math.sin(q * x));
+};
+const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const $ = (id) => document.getElementById(id);
+const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, k) => { const p = hex(a), q = hex(b); k = clamp(k); return `rgb(${p.map((v, i) => Math.round(lerp(v, q[i], k)))})`; };
+const surface = (c, w, h) => { const r = Math.min(3, devicePixelRatio || 1); c.width = w * r; c.height = h * r; const g = c.getContext("2d", { willReadFrequently: true }); g.scale(r, r); return g; };
+const TAU = Math.PI * 2;
+
+/* Plants, drawn from above. Each takes a radius and how far it has grown, 0 to 1. */
+let c;
+const disc = (x, y, r, fill) => { if (r <= 0) return; c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+function leaf(len, w, fill, half) {
+  c.fillStyle = fill; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(len * .25, -w, len * .75, -w, len, 0); c.bezierCurveTo(len * .75, w, len * .25, w, 0, 0); c.fill();
+  if (half) { c.fillStyle = half; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(len * .25, w, len * .75, w, len, 0); c.closePath(); c.fill(); }
+}
+const ring = (n, turn, draw) => { for (let i = 0; i < n; i++) { c.save(); c.rotate(turn + i / n * TAU); draw(i); c.restore(); } };
+const PLANTS = {
+  tomato(R, g) {
+    const l = R * lerp(.42, 1, g);
+    ring(6, .2, () => leaf(l, l * .34, "#4c9a4f", "#3b8443")); ring(5, .7, () => leaf(l * .66, l * .27, "#6fb65c", "#5ba44f"));
+    const f = clamp((g - .42) / .4); if (!f) return;
+    const ripe = (g - .62) / .3, red = mix("#a9c653", "#e8432b", ripe), hot = mix("#c8dc83", "#ff8a6b", ripe);
+    ring(5, .45, (i) => { const r = R * (.2 + (i % 2) * .05) * f; disc(R * .5, 0, r, red); disc(R * .5 - r * .3, -r * .3, r * .28, hot); });
+  },
+  sunflower(R, g) {
+    const l = R * lerp(.45, 1.02, clamp(g * 1.6));
+    ring(5, .3, () => leaf(l, l * .36, "#5aa04a", "#478c3d")); if (g < .3) ring(3, 1, () => leaf(l * .5, l * .22, "#86c163"));
+    const f = clamp((g - .32) / .5); if (!f) return;
+    const e = out(f); ring(16, 0, () => leaf(R * .98 * e, R * .17, "#f7a81b")); ring(16, .196, () => leaf(R * .84 * e, R * .15, "#ffcd2e"));
+    disc(0, 0, R * .4 * e, "#6b3a1c"); disc(0, 0, R * .24 * e, "#4c2712");
+    ring(12, 0, () => disc(R * .32 * e, 0, R * .035 * e, "#c98a3a"));
+  },
+  kale(R, g) {
+    const l = R * lerp(.55, 1, g), frill = (r, col) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i <= 90; i++) { const a = i / 90 * TAU, q = r * (1 + .09 * Math.cos(a * 15) + .1 * Math.cos(a * 5)); c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); };
+    frill(l * .95, "#2c7664"); c.rotate(.5); frill(l * .72, "#3f9880"); c.rotate(.5); frill(l * .49, "#6dbb9e"); c.rotate(.5); frill(l * .27, "#b4e0c4");
+  },
+  beetroot(R, g) {
+    const l = R * lerp(.5, 1, g);
+    ring(7, .1, () => { leaf(l, l * .25, "#3f8a4d", "#33773f"); c.strokeStyle = "#d6336c"; c.lineWidth = Math.max(1.4, R * .07); c.lineCap = "round"; c.beginPath(); c.moveTo(0, 0); c.lineTo(l * .74, 0); c.stroke(); });
+    disc(0, 0, R * lerp(.14, .36, g), "#b3205a"); disc(0, 0, R * lerp(.07, .2, g), "#d84b80");
+  },
+  basil(R, g) {
+    const l = R * lerp(.5, 1, g);
+    ring(4, .78, () => leaf(l, l * .42, "#7cc04b", "#68ad3d")); ring(4, 0, () => leaf(l * .72, l * .34, "#a2d766", "#8dc852")); ring(4, .78, () => leaf(l * .38, l * .2, "#c9ec94"));
+  },
+  carrot(R, g) {
+    const l = R * lerp(.5, 1, g); c.lineCap = "round";
+    ring(8, 0, (i) => { c.strokeStyle = i % 2 ? "#6bb24a" : "#4f9a3f"; c.lineWidth = R * .11; c.beginPath(); c.moveTo(0, 0); c.lineTo(l, 0); for (const k of [.45, .68, .88]) { const s = l * .26 * (1.25 - k); c.moveTo(l * k - s, -s); c.lineTo(l * k, 0); c.lineTo(l * k - s, s); } c.stroke(); });
+    disc(0, 0, R * lerp(.12, .3, g), "#f47b20"); disc(0, 0, R * lerp(.05, .13, g), "#ffb066");
+  },
+};
+function shade(x, y, R, g, scale) { if (scale > .001) { c.fillStyle = "rgba(38,22,12,.28)"; c.beginPath(); c.arc(x + R * .14, y + R * .2, R * lerp(.45, .84, g) * scale, 0, TAU); c.fill(); } }
+function plant(kind, x, y, R, g, scale, turn) { if (scale <= .001) return; c.save(); c.translate(x, y); c.rotate(turn); c.scale(scale, scale); PLANTS[kind](R, g); c.restore(); }
+
+/* The plan of the garden. */
+const BEDS = { a: [44, 122, 262, 236], b: [44, 390, 262, 236], c: [338, 122, 318, 300], d: [338, 454, 318, 172] };
+const grid = (bed, cols, rows, pad, kind, R) => { const [x, y, w, h] = BEDS[bed]; return Array.from({ length: cols * rows }, (_, i) => ({ kind, R, x: x + pad + (w - pad * 2) * (cols > 1 ? (i % cols) / (cols - 1) : .5), y: y + pad + (h - pad * 2) * (rows > 1 ? Math.floor(i / cols) / (rows - 1) : .5), turn: (i * 2.4) % TAU })); };
+const old = [
+  ...grid("a", 4, 3, 50, "kale", 34).map((p, i) => (i % 4 > 1 ? { ...p, kind: "beetroot", R: 33 } : p)),
+  ...grid("b", 5, 4, 44, "carrot", 25),
+];
+const toms = grid("c", 4, 3, 62, "tomato", 46), suns = grid("d", 4, 1, 68, "sunflower", 48);
+const basil = []; for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) basil.push({ kind: "basil", R: 27, x: (toms[r * 4 + i].x + toms[r * 4 + i + 1].x) / 2, y: (toms[r * 4 + i].y + toms[r * 4 + i + 4].y) / 2, turn: i * 1.3 + r });
+
+/* Time of every step. */
+const LIFT1 = .35, DROP1 = 1.45, LIFT2 = 2.75, DROP2 = 3.75, TIP = 4.45, TAP = 5.55, GRAB = 6.75, LET = 9.75;
+const season = (t) => { const k = clamp((t - GRAB) / (LET - GRAB)); return 1 + 4 * (k * k * (3 - 2 * k)); };
+const seedY = (i) => 90 + i * 142 + 66;
+const HAND = [[0, 1090, 330, 0], [.25, 1078, seedY(0), 1], [LIFT1, 1078, seedY(0), 1], [DROP1, 497, 272, 1], [DROP1 + .35, 505, 282, 0], [2.3, 1090, 400, 0], [2.6, 1078, seedY(1), 1], [LIFT2, 1078, seedY(1), 1], [DROP2, 497, 540, 1], [DROP2 + .35, 505, 550, 0], [4.9, 690, 510, 0], [5.38, 641, 428, 1], [TAP + .1, 641, 428, 1], [TAP + .4, 645, 436, 0], [6.2, 230, 740, 0], [6.6, 207, 698, 1], [GRAB, 207, 698, 1], [LET, 639, 698, 1], [LET + .4, 645, 706, 0]];
+function hand(t) {
+  const i = HAND.findIndex((h) => h[0] > t); if (i < 0) return HAND.at(-1); if (!i) return HAND[0];
+  const a = HAND[i - 1], b = HAND[i], k = (t - a[0]) / (b[0] - a[0]);
+  if (b[0] === LET) return [t, 99 + season(t) * 108, 698, 1];
+  const far = b[0] === DROP1 || b[0] === DROP2, e = far ? io(k) : soft(k);
+  return [t, lerp(a[1], b[1], e), lerp(a[2], b[2], e) - (far ? Math.sin(e * Math.PI) * 46 : 0), lerp(a[3], b[3], soft(k))];
+}
+
+/* Panels */
+const SEEDS = [["tomato", "Tomato", "#ffdcd2"], ["sunflower", "Sunflower", "#ffedb8"], ["basil", "Basil", "#ddf1c8"], ["kale", "Kale", "#cfeadf"], ["beetroot", "Beetroot", "#f8d5e2"]];
+const seeds = SEEDS.map(([kind, name, tint]) => {
+  const el = document.createElement("div"); el.className = "seed"; el.style.background = tint; el.innerHTML = `<canvas></canvas><span>${name}</span>`; $("tray").append(el);
+  c = surface(el.firstChild, 204, 132); shade(148, 56, 47, 1, 1); plant(kind, 148, 56, 47, 1, 1, .2); return el;
+});
+const MONTHS = ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"], LONG = ["March", "April", "May", "June", "July", "August"];
+const BARS = [["#3f9880", 0, 3.4, -1], ["#d6336c", 1.2, 5.6, -1], ["#e8432b", 2.2, 6.6, DROP1 + .25], ["#ffbf1f", 1.6, 5.9, DROP2 + .25], ["#7cc04b", 2.4, 6.2, TAP + .2]];
+$("year").innerHTML = `<div id="line"></div>` + BARS.map(([col, a, b], i) => `<div class="bar" style="background:${col};left:${21 + a * 108}px;width:${(b - a) * 108}px;top:${72 + i * 14}px"></div>`).join("") + `<div id="pill"></div>` + MONTHS.map((m, i) => `<div class="m" style="left:${21 + i * 108}px">${m}</div>`).join("");
+const months = [...document.querySelectorAll(".m")], bars = [...document.querySelectorAll(".bar")];
+$("month").innerHTML = LONG.map((m) => `<span>${m}</span>`).join(""); const names = [...$("month").children];
+const TAGS = [["18 kg of tomatoes", 497, 422, 10.05], ["9 kg of carrots", 175, 626, 10.2], ["4 big sunflowers", 497, 626, 10.35]].map(([text, x, y, at]) => { const el = document.createElement("div"); el.className = "tag"; el.textContent = text; $("app").insertBefore(el, $("ghost")); return { el, x, y, at }; });
+const main = surface($("garden"), 1194, 834), ghost = surface($("ghost"), 150, 150);
+
+const blobs = [[12, 64, 30], [8, 60, 32], [6, 40, 34]].map(([n, d, r], j) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + j * .4; return [Math.cos(a) * d * (1 + .06 * Math.sin(i * 5)), Math.sin(a) * d * (1 + .06 * Math.cos(i * 3)), r * (1 + .1 * Math.sin(i * 2.6))]; }));
+const twigs = Array.from({ length: 26 }, (_, i) => ({ a: i * 2.4, d: Math.sqrt((i + .6) / 26) * 80, s: (i * .618) % 1 }));
+
+function garden(t) {
+  c = main; const s = season(t), k = (s - 1) / 4, w = 1194, h = 834;
+  c.fillStyle = mix("#d3e2a9", "#e0de92", k); c.fillRect(0, 0, w, h);
+  c.fillStyle = mix("#cbdc9d", "#d8d784", k); for (let x = -300; x < w; x += 148) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + 74, h); c.lineTo(x + 374, 0); c.lineTo(x + 300, 0); c.fill(); }
+  // Stepping stones
+  for (let i = 0; i < 7; i++) { c.save(); c.translate(697 + Math.sin(i * 1.4) * 5, 148 + i * 78); c.rotate(Math.sin(i * 2) * .3); c.fillStyle = "rgba(60,70,30,.16)"; c.beginPath(); c.ellipse(3, 5, 23, 17, 0, 0, TAU); c.fill(); c.fillStyle = i % 2 ? "#f3efe2" : "#e9e4d3"; c.beginPath(); c.ellipse(0, 0, 23, 17, 0, 0, TAU); c.fill(); c.restore(); }
+  // Raised beds
+  const over1 = seg(t, .95, .3, soft) * (1 - seg(t, DROP1, .3, soft)), over2 = seg(t, 3.3, .3, soft) * (1 - seg(t, DROP2, .3, soft));
+  for (const [id, [x, y, bw, bh]] of Object.entries(BEDS)) {
+    c.fillStyle = "rgba(60,70,30,.2)"; c.beginPath(); c.roundRect(x + 7, y + 10, bw, bh, 26); c.fill();
+    c.fillStyle = "#d99f5f"; c.beginPath(); c.roundRect(x, y, bw, bh, 26); c.fill();
+    c.fillStyle = "#efbd80"; c.beginPath(); c.roundRect(x, y, bw, bh - 5, 26); c.fill();
+    c.fillStyle = "#5f3a28"; c.beginPath(); c.roundRect(x + 12, y + 12, bw - 24, bh - 24, 16); c.fill();
+    c.fillStyle = "#6e4531"; for (let yy = y + 26; yy < y + bh - 18; yy += 22) { c.beginPath(); c.roundRect(x + 22, yy, bw - 44, 9, 5); c.fill(); }
+    const o = id === "c" ? over1 : id === "d" ? over2 : 0;
+    if (o) { c.strokeStyle = `rgba(255,255,255,${o})`; c.lineWidth = 5; c.beginPath(); c.roundRect(x - 7 * o, y - 7 * o, bw + 14 * o, bh + 14 * o, 32); c.stroke(); }
+  }
+  // Where the plants will go
+  for (const [list, at] of [[toms, DROP1], [suns, DROP2]]) list.forEach((p, i) => {
+    const d = at === DROP1 ? over1 : over2, pop = spring(t, at + Math.hypot(p.x - 497, p.y - (at === DROP1 ? 272 : 540)) * .0022, .55, .4);
+    if (d && pop < .1) { c.setLineDash([7, 8]); c.lineCap = "round"; c.strokeStyle = `rgba(255,255,255,${.75 * d})`; c.lineWidth = 3; c.beginPath(); c.arc(p.x, p.y, p.R * .55 * lerp(.6, 1, d), 0, TAU); c.stroke(); c.setLineDash([]); }
+  });
+  const grown = (i) => clamp((s - 1 + .25 - (i * .37 % 1) * .25) / 3.9);
+  const sway = (p) => p.turn + Math.sin(t * 1.5 + p.x * .02 + p.y * .013) * .05;
+  const beds = [
+    old.map((p, i) => [p, p.R, lerp(.35, 1, grown(i)), 1]),
+    toms.map((p, i) => [p, p.R, grown(i), spring(t, DROP1 + Math.hypot(p.x - 497, p.y - 272) * .0022, .55, .4)]),
+    suns.map((p, i) => [p, lerp(p.R * .8, p.R * 1.08, k), grown(i), spring(t, DROP2 + Math.abs(p.x - 497) * .0026, .55, .4)]),
+    basil.map((p, i) => [p, p.R, lerp(.3, .8, grown(i)), spring(t, TAP + .08 + i * .06, .5, .4)]),
+  ].flat();
+  for (const [p, R, g, pop] of beds) shade(p.x, p.y, R, g, pop);
+  for (const [p, R, g, pop] of beds) plant(p.kind, p.x, p.y, R, g, pop, sway(p));
+  // Apple tree: blossom in April, fruit in August
+  c.save(); c.translate(826, 226); c.fillStyle = "rgba(60,70,30,.2)"; c.beginPath(); c.arc(12, 18, 94, 0, TAU); c.fill();
+  const breathe = Math.sin(t * .9) * 1.6, size = lerp(.94, 1.06, k);
+  blobs.forEach((ringOf, layer) => { const q = [1, .8, .62][layer] * size, fill = [mix("#6aa84f", "#4f9141", k), mix("#83bd5f", "#66a64c", k), mix("#a3d276", "#86be5d", k)][layer], dx = -layer * 5 + breathe * layer * .5, dy = -layer * 6; disc(dx, dy, 56 * q, fill); for (const [x, y, r] of ringOf) disc(x * q + dx, y * q + dy, r * q, fill); });
+  twigs.forEach((b, i) => { const x = Math.cos(b.a) * b.d - 5, y = Math.sin(b.a) * b.d - 6, bloom = 1 - clamp((s - 1.3 - b.s * .8) / .7), apple = clamp((s - 3 - b.s * .9) / .8);
+    if (bloom > 0) { c.save(); c.translate(x, y); c.rotate(b.a); ring(5, 0, () => disc(6 * bloom, 0, 5 * bloom, "#ffd3e0")); disc(0, 0, 3.2 * bloom, "#ff8fb1"); c.restore(); }
+    if (apple > 0 && i % 2) { disc(x, y, 9.5 * out(apple), mix("#c6d85a", "#e8432b", (s - 4 + b.s * .5))); disc(x - 2.6, y - 2.8, 2.6 * out(apple), "rgba(255,255,255,.55)"); } });
+  c.restore();
+  // Pond with a round of lavender beside it
+  c.save(); c.translate(828, 512);
+  c.fillStyle = "rgba(60,70,30,.16)"; c.beginPath(); c.ellipse(6, 10, 90, 90, 0, 0, TAU); c.fill();
+  c.fillStyle = "#f3efe2"; c.beginPath(); c.ellipse(0, 0, 90, 90, 0, 0, TAU); c.fill(); c.fillStyle = "#79c3cf"; c.beginPath(); c.ellipse(0, 0, 76, 76, 0, 0, TAU); c.fill(); c.fillStyle = "#93d3db"; c.beginPath(); c.ellipse(-6, -8, 60, 58, 0, 0, TAU); c.fill();
+  for (let i = 0; i < 2; i++) { const p = (t * .35 + i * .5) % 1; c.strokeStyle = `rgba(255,255,255,${.7 * (1 - p)})`; c.lineWidth = 3; c.beginPath(); c.ellipse(14, 10, 8 + p * 44, 7 + p * 40, 0, 0, TAU); c.stroke(); }
+  for (const [x, y, r, a] of [[-36, 30, 23, .4], [-6, 46, 16, 2], [40, -34, 20, 3.6]]) { c.fillStyle = "#4f9a5b"; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, a, a + 5.7); c.fill(); }
+  { const b = clamp((s - 2.2) / 1.2); if (b) { c.save(); c.translate(-36, 30); ring(8, t * .05, () => leaf(17 * out(b), 5, "#fff")); disc(0, 0, 4.5 * out(b), "#ffc21a"); c.restore(); } }
+  c.restore();
+  // Bees, once there is something for them
+  const come = seg(t, 8.6, 1.4, soft);
+  if (come) for (let i = 0; i < 4; i++) {
+    const p = t * .8 + i * 1.7, pos = (q) => [lerp(1000, 500 + i * 60, come) + Math.sin(q * 1.1 + i) * (110 + i * 24) + Math.sin(q * 2.7) * 24, lerp(-60, 330 + i * 46, come) + Math.cos(q * .9 + i * 2) * 150 + Math.cos(q * 3.1) * 16];
+    const [x, y] = pos(p), [x2, y2] = pos(p + .03); c.save(); c.translate(x + 7, y + 16); c.fillStyle = "rgba(38,22,12,.2)"; c.beginPath(); c.ellipse(0, 0, 9, 6, 0, 0, TAU); c.fill(); c.restore();
+    c.save(); c.translate(x, y); c.rotate(Math.atan2(y2 - y, x2 - x)); const f = .6 + .4 * Math.abs(Math.sin(t * 30 + i)); c.fillStyle = "rgba(255,255,255,.9)"; for (const q of [-1, 1]) { c.beginPath(); c.ellipse(-1, q * 9 * f, 6, 9 * f, q * .4, 0, TAU); c.fill(); }
+    c.fillStyle = "#ffc21a"; c.beginPath(); c.ellipse(0, 0, 12, 7.5, 0, 0, TAU); c.fill(); c.fillStyle = "#33230f"; c.fillRect(-4.5, -7, 3.6, 14); c.fillRect(2, -7, 3.4, 14); disc(10, 0, 4, "#33230f"); c.restore();
+  }
+}
+
+function render(t) {
+  garden(t);
+  const s = season(t), [, hx, hy, ha] = hand(t);
+  // Dragged plant
+  const kind = t < 2.2 ? "tomato" : "sunflower", a = t < 2.2 ? LIFT1 : LIFT2, b = t < 2.2 ? DROP1 : DROP2;
+  const held = spring(t, a - .08, .4, .25) * (1 - seg(t, b, .16, soft));
+  $("ghost").style.visibility = held > .01 && t < b + .2 ? "visible" : "hidden";
+  if (held > .01) { c = ghost; c.clearRect(0, 0, 150, 150); shade(75, 76, 54, 1, held); plant(kind, 75, 70, 54, kind === "tomato" ? .95 : 1, held, .2 + Math.sin(t * 3) * .08); }
+  $("ghost").style.transform = `translate(${hx}px,${hy - 14 * held}px)`;
+  seeds.forEach((el, i) => { const p = i === 0 ? seg(t, .2, .15, soft) - seg(t, LIFT1 + .1, .4, soft) : i === 1 ? seg(t, LIFT2 - .15, .15, soft) - seg(t, LIFT2 + .1, .4, soft) : 0; el.style.transform = `scale(${1 - .05 * p})`; });
+  // The year
+  const x = s * 108; $("line").style.transform = `translateX(${x}px)`;
+  const g = seg(t, GRAB - .15, .2, soft) - seg(t, LET, .3, soft); $("pill").style.transform = `translateX(${x}px) scale(${1 + .06 * g},${1 + .08 * g})`;
+  months.forEach((el, i) => { el.style.color = mix("#6f7a66", "#ffffff", 1 - Math.abs(i - s) * 1.6); });
+  bars.forEach((el, i) => { const at = BARS[i][3]; el.style.transform = `scaleX(${at < 0 ? 1 : seg(t, at, .8)})`; });
+  names.forEach((el, i) => { const d = i - Math.round(s), near = clamp((s - i) * 3.2 + (s > i ? -1.1 : 1.1), -1, 1), y = Math.abs(s - i) < .34 ? 0 : near; el.style.transform = `translateY(${-y * 96}px)`; el.style.visibility = Math.abs(y) < 1 ? "visible" : "hidden"; });
+  const ripe = clamp((s - 2.6) / 2.4); put($("kg"), `${Math.round(46 * soft(ripe))} kg`);
+  // Tip
+  const tip = spring(t, TIP, .55, .25) * (1 - seg(t, TAP + .12, .25, soft)), tp = $("tip");
+  tp.style.visibility = tip > .01 ? "visible" : "hidden"; tp.style.opacity = clamp(tip * 1.6); tp.style.transform = `translateY(${(1 - tip) * 18}px) scale(${lerp(.86, 1, tip)})`;
+  tp.lastElementChild.style.transform = `scale(${1 - .07 * (seg(t, TAP - .1, .1, soft) - seg(t, TAP + .03, .2, soft))})`;
+  for (const { el, x, y, at } of TAGS) { const k = spring(t, at, .5, .3); el.style.visibility = k > .01 ? "visible" : "hidden"; el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${lerp(.6, 1, k)})`; el.style.opacity = clamp(k * 1.5); }
+  const down = clamp(Math.max(held, g, seg(t, TAP - .1, .1, soft) - seg(t, TAP + .05, .2, soft)));
+  $("touch").style.opacity = ha; $("touch").style.transform = `translate(${hx}px,${hy}px) scale(${lerp(1.2, .88, down)})`;
+}
+
+const still = new URLSearchParams(location.search).get("t");
+addEventListener("load", () => {
+  if (still !== null) return render(+still);
+  const start = performance.now() + 600;
+  const frame = () => { render(Math.max(0, (performance.now() - start) / 1000)); requestAnimationFrame(frame); };
+  frame();
+});
+</script>
+</body>
+</html>

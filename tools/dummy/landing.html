@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Veer. Know when the wind will turn.</title>
+<style>
+@font-face{font-family:Aspekta;font-weight:400;src:url(fonts/Aspekta-400.woff2)}
+@font-face{font-family:Aspekta;font-weight:500;src:url(fonts/Aspekta-500.woff2)}
+@font-face{font-family:Aspekta;font-weight:600;src:url(fonts/Aspekta-600.woff2)}
+:root{--yellow:#ffd21a;--deep:#efb900;--ink:#17160f;--soft:#f3f3f1;--mute:#6d6c66;--gap:12px}
+*{box-sizing:border-box;margin:0}
+html{background:#fff}
+body{font:400 22px/1.45 Aspekta,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2{font-weight:500;letter-spacing:-.045em;line-height:.98;text-wrap:balance}
+h2{font-size:84px}
+p{text-wrap:pretty}
+a{color:inherit;text-decoration:none}
+canvas,svg{display:block}
+
+nav{position:fixed;z-index:20;top:28px;left:50%;width:1360px;margin-left:-680px;height:64px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+nav>*{pointer-events:auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:28px;letter-spacing:-.04em;height:60px;padding:0 24px 0 18px;border-radius:30px;background:#fff}
+.links{display:flex;height:60px;padding:6px;border-radius:30px;background:#fff;font-weight:500;font-size:19px}
+.links a{display:flex;align-items:center;padding:0 20px;border-radius:24px}
+.links .go{background:var(--ink);color:#fff;margin-left:6px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+.btn{display:inline-flex;align-items:center;height:72px;padding:0 36px;border-radius:36px;font-weight:500;font-size:24px;letter-spacing:-.015em}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.pale{background:#fff}
+
+#top{position:relative;margin:var(--gap);height:876px;border-radius:40px;background:var(--yellow);overflow:hidden}
+#wind{position:absolute;inset:0;width:100%;height:100%}
+#top .copy{position:absolute;left:52px;top:148px}
+h1{font-size:148px;line-height:.92;letter-spacing:-.055em}
+#top .copy p{font-size:27px;line-height:1.35;width:500px;margin:36px 0 34px;letter-spacing:-.015em}
+#top .copy div{display:flex;gap:10px}
+.card{position:absolute;right:28px;bottom:28px;width:470px;padding:12px;border-radius:40px;background:#fff}
+.dial{position:relative;height:320px;border-radius:28px;background:var(--soft);overflow:hidden}
+.dial svg{position:absolute;left:50%;top:50%;margin:-140px}
+.dial .kn{position:absolute;inset:0;display:grid;place-content:center;justify-items:center}
+.dial b{font-weight:500;font-size:92px;line-height:.9;letter-spacing:-.05em}
+.dial small{font-size:20px;color:var(--mute);margin-top:6px}
+.card .say{display:flex;justify-content:space-between;align-items:center;padding:18px 14px 10px 16px;font-weight:500;font-size:25px;letter-spacing:-.02em}
+.card .say i{font-style:normal;display:block;height:44px;line-height:44px;padding:0 18px;border-radius:22px;background:var(--yellow);font-size:21px}
+
+section{width:1360px;margin:0 auto;padding-top:150px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:56px}
+.head h2{width:800px}
+.head p{width:400px;color:var(--mute);font-size:23px;letter-spacing:-.01em;padding-bottom:4px}
+
+.hour{position:relative;height:520px;border-radius:40px;background:var(--soft);overflow:hidden}
+.hour canvas{width:100%;height:100%}
+
+#calls .sea{position:relative;height:760px;border-radius:40px;background:var(--ink);color:#fff;overflow:hidden}
+#calls canvas{position:absolute;inset:0;width:100%;height:100%}
+#calls h2{position:absolute;left:52px;top:56px;width:600px}
+#calls .sea>p{position:absolute;left:54px;bottom:54px;width:430px;color:#b5b4ac;font-size:23px}
+.say3{position:absolute;right:44px;top:50%;transform:translateY(-50%);display:grid;gap:12px;justify-items:end}
+.say3 div{height:84px;border-radius:42px;padding:0 34px;display:flex;align-items:center;font-size:32px;font-weight:500;letter-spacing:-.03em;background:#2c2b24;color:#fff;transform-origin:100% 50%}
+
+#buoys .map{position:relative;height:600px}
+#buoys .map canvas{width:100%;height:100%}
+
+#start{width:auto;margin:150px var(--gap) var(--gap);padding:0}
+#start .end{position:relative;height:720px;border-radius:40px;background:var(--yellow);overflow:hidden}
+#start canvas{position:absolute;inset:0;width:100%;height:100%}
+#start .copy{position:absolute;left:52px;top:64px}
+#start h2{font-size:148px;line-height:.92;letter-spacing:-.055em}
+#start p{font-size:27px;letter-spacing:-.015em;margin:34px 0 32px}
+#start footer{position:absolute;left:54px;right:54px;bottom:40px;display:flex;gap:36px;font-size:20px;font-weight:500}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M6 4v26" stroke="#17160f" stroke-width="4" stroke-linecap="round"/><path d="M11 6c7-3 11 4 19 1-3 5-3 7 0 12-8 3-12-4-19-1z" fill="#ffd21a" stroke="#17160f" stroke-width="3" stroke-linejoin="round"/></svg>Veer</a>
+  <div class="links"><a href="#forecast">Forecast</a><a href="#calls">Calls</a><a href="#buoys">Buoys</a><a class="go" href="#start">Start free</a></div>
+</nav>
+
+<header id="top">
+  <canvas id="wind"></canvas>
+  <div class="copy">
+    <h1>Know when<br>the wind<br>will turn.</h1>
+    <p>Veer listens to the water around your boat and tells the crew before the shift arrives.</p>
+    <div><a class="btn dark" href="#start">Start free</a><a class="btn pale" href="#forecast">See the forecast</a></div>
+  </div>
+  <div class="card">
+    <div class="dial">
+      <svg width="280" height="280" viewBox="-140 -140 280 280"><g id="ticks"></g><g id="needle"><path d="M0-136 17-104Q0-112-17-104Z" fill="#17160f"/></g><g id="next"><circle r="9" cy="-119" fill="#ffd21a" stroke="#17160f" stroke-width="4"/></g></svg>
+      <div class="kn"><b id="kn">14</b><small>knots</small></div>
+    </div>
+    <div class="say"><span id="say">Turning north</span><i id="mins">in 12 min</i></div>
+  </div>
+</header>
+
+<section id="forecast">
+  <div class="head"><h2>The next hour, at a glance.</h2><p>One arrow for every three minutes. When they swing, you are already on the other tack.</p></div>
+  <div class="hour"><canvas id="hour"></canvas></div>
+</section>
+
+<section id="calls">
+  <div class="sea">
+    <canvas id="sea"></canvas>
+    <h2>Short words, said in time.</h2>
+    <p>Nobody reads a chart in a gust. Veer says one thing, early enough to act on it.</p>
+    <div class="say3" id="say3"><div>Gust in 40 seconds</div><div>Ease the main</div><div>Tack now</div></div>
+  </div>
+</section>
+
+<section id="buoys">
+  <div class="head"><h2><span id="count">0</span> buoys<br>are listening.</h2><p>Each one reports every five minutes. If you own one, it can join them.</p></div>
+  <div class="map"><canvas id="map"></canvas></div>
+</section>
+
+<section id="start">
+  <div class="end">
+    <canvas id="sock"></canvas>
+    <div class="copy">
+      <h2>Go when<br>it’s good.</h2>
+      <p>First month free, then €9 a month per boat.</p>
+      <a class="btn dark" href="#start">Start free</a>
+    </div>
+    <footer><span>Veer</span><a href="#forecast">Forecast</a><a href="#calls">Calls</a><a href="#buoys">Buoys</a></footer>
+  </div>
+</section>
+
+<script>
+const INK = "#17160f", YELLOW = "#ffd21a", DEEP = "#f0bb00";
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const out = (k) => 1 - (1 - k) ** 4;
+const io = (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
+const seg = (t, a, d, e = out) => e(clamp((t - a) / d));
+const spring = (t, a, d = .6, bounce = .2) => {
+  const x = t - a; if (x <= 0) return 0;
+  const z = 1 - bounce, w = 2 * Math.PI / d;
+  if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x);
+  const q = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * x) * (Math.cos(q * x) + z * w / q * Math.sin(q * x));
+};
+const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const $ = (id) => document.getElementById(id);
+const surface = (id) => { const c = $(id), r = Math.min(3, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; c.width = w * r; c.height = h * r; const g = c.getContext("2d", { willReadFrequently: true }); g.scale(r, r); return { c, g, w, h }; };
+
+/* Hero: the wind, and the dial that reads it. Both use the same direction, so they always agree. */
+const bearing = (t) => {                      // radians, 0 = to the right; a slow turn, a rest, and back
+  const p = (t + 1.2) % 14, k = p < 7 ? seg(p, 1.4, 3.4, io) : 1 - seg(p, 8.4, 3.4, io);
+  return lerp(-.42, .5, k) + Math.sin(t * .9) * .025;
+};
+const wind = surface("wind"), rnd = random(7);
+const streaks = Array.from({ length: 360 }, (_, i) => {
+  const dark = i % 3 === 0;
+  return { x: rnd() * wind.w, y: rnd() * wind.h, v: lerp(150, 330, rnd()), life: rnd() * 5, span: lerp(3.4, 6, rnd()), wide: dark ? lerp(4, 8, rnd()) : lerp(6, 16, rnd()), dark, trail: [], n: Math.round(lerp(26, 62, rnd())) };
+}).sort((a, b) => a.dark - b.dark);
+const field = (x, y, t) => bearing(t - (wind.w - x) * -.0006) + Math.sin(x * .0042 + y * .0031 + t * .25) * .22 + Math.sin(y * .0085 - x * .0021 - t * .18) * .16;
+// Quiet behind the words, full strength where the page is free.
+const quiet = (x, y) => { const dx = Math.max(0, x - 700) / 230, dy = Math.max(0, 120 - y) / 90 + Math.max(0, y - 800) / 60; return clamp(Math.hypot(dx, dy)); };
+function stepWind(t, dt) {
+  for (const s of streaks) {
+    s.life += dt;
+    const a = field(s.x, s.y, t);
+    s.x += Math.cos(a) * s.v * dt; s.y += Math.sin(a) * s.v * dt;
+    s.trail.push(s.x, s.y); if (s.trail.length > s.n * 2) s.trail.splice(0, 2);
+    if (s.life > s.span || s.x > wind.w + 260 || s.y < -260 || s.y > wind.h + 260) { s.life = 0; s.x = lerp(-160, wind.w - 60, rnd()); s.y = lerp(-80, wind.h + 80, rnd()); s.trail.length = 0; }
+  }
+}
+function drawWind() {
+  const { g, w, h } = wind; g.clearRect(0, 0, w, h); g.lineCap = "round"; g.lineJoin = "round";
+  for (const s of streaks) {
+    const n = s.trail.length / 2; if (n < 3) continue;
+    const fade = Math.min(1, s.life / .5, (s.span - s.life) / .7), q = quiet(s.x, s.y);
+    const wide = s.wide * clamp(fade) * (s.dark ? q : lerp(.55, 1, q)); if (wide < .25) continue;
+    // One tapered body, thin at the tail and round at the head.
+    g.fillStyle = s.dark ? INK : DEEP; g.beginPath();
+    const L = [], R = [];
+    for (let i = 0; i < n; i++) {
+      const x = s.trail[i * 2], y = s.trail[i * 2 + 1], j = Math.min(n - 1, i + 1), k = Math.max(0, i - 1);
+      const dx = s.trail[j * 2] - s.trail[k * 2], dy = s.trail[j * 2 + 1] - s.trail[k * 2 + 1], d = Math.hypot(dx, dy) || 1, r = wide / 2 * (i / (n - 1)) ** .8;
+      L.push([x - dy / d * r, y + dx / d * r]); R.push([x + dy / d * r, y - dx / d * r]);
+    }
+    L.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); R.reverse().forEach((p) => g.lineTo(...p)); g.fill();
+    g.beginPath(); g.arc(s.x, s.y, wide / 2, 0, 7); g.fill();
+  }
+}
+$("ticks").innerHTML = Array.from({ length: 72 }, (_, i) => `<path d="M0-${i % 6 ? 125 : 128}V-${i % 6 ? 114 : 110}" transform="rotate(${i * 5})" stroke="#17160f" stroke-opacity="${i % 6 ? .2 : .65}" stroke-width="${i % 6 ? 2 : 3}" stroke-linecap="round"/>`).join("");
+let lastKn = "", lastSay = "", lastMin = "";
+const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+function drawDial(t) {
+  const a = bearing(t) * 180 / Math.PI + 90, p = (t + 1.2) % 14, going = p < 7;
+  $("needle").setAttribute("transform", `rotate(${a.toFixed(2)})`);
+  const aim = (going ? .5 : -.42) * 180 / Math.PI + 90, was = (going ? -.42 : .5) * 180 / Math.PI + 90;
+  $("next").setAttribute("transform", `rotate(${lerp(was, aim, spring(p % 7, .15, .7, .15)).toFixed(2)})`);
+  const q = p % 7, left = Math.ceil(12 * (1 - seg(q, .3, 4.4, (k) => k)));
+  put($("kn"), String(Math.round(14 + 4 * Math.sin(t * .55) + 1.4 * Math.sin(t * 1.7))));
+  put($("say"), going ? "Turning north" : "Turning south");
+  put($("mins"), left > 0 ? `in ${left} min` : "now");
+}
+
+/* A section starts its own clock the first time a good part of it is on screen. */
+const clocks = {};
+const since = (id, now, share = .72) => { if (clocks[id] === undefined && $(id).getBoundingClientRect().top < innerHeight * share) clocks[id] = now; return clocks[id] === undefined ? -1 : now - clocks[id]; };
+
+/* The next hour: thirty arrows that swing at 14:20. */
+const hour = surface("hour");
+function arrow(g, x, y, a, len, wide, color) {
+  g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = color; g.lineWidth = wide; g.lineCap = g.lineJoin = "round";
+  const h = Math.min(16, len * .3); g.beginPath(); g.moveTo(-len / 2, 0); g.lineTo(len / 2, 0); g.moveTo(len / 2 - h, -h); g.lineTo(len / 2, 0); g.lineTo(len / 2 - h, h); g.stroke(); g.restore();
+}
+function drawHour(s, now) {
+  const { g, w, h } = hour; g.clearRect(0, 0, w, h);
+  const n = 21, left = 84, step = (w - left * 2) / (n - 1), turn = 7;
+  const band = spring(s, 1.15, .7, .18), knots = (i) => 12 + 7 * io(clamp((i - 5) / 9)) + Math.sin(i * 1.7) * .5, level = (i) => 292 - (knots(i) - 12) * 19;
+  if (band > 0) {
+    const bw = step * 2.6 * Math.max(0, band);
+    g.fillStyle = YELLOW; g.beginPath(); g.roundRect(left + step * turn - bw / 2, 36, bw, 372, Math.min(30, bw / 2)); g.fill();
+  }
+  for (let i = 0; i < n; i++) {
+    const k = spring(s, .1 + i * .045, .75, .3), after = clamp((i - turn + 2) / 4);
+    const aim = lerp(-.95, .5, io(after)) + Math.sin(now * 1.3 + i * .55) * .05, a = lerp(Math.PI / 2, aim, k), hot = Math.abs(i - turn) < 2;
+    arrow(g, left + i * step, lerp(292, level(i), clamp(k, 0, 1.2)), a, lerp(8, 34 + knots(i) * 1.5, clamp(k, 0, 1.15)), hot ? 8 : 6, INK);
+  }
+  g.fillStyle = INK; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  const label = (text, i, y, size, a) => { g.globalAlpha = a; g.font = `500 ${size}px Aspekta`; g.letterSpacing = `${-size * .02}px`; g.fillText(text, left + step * i, y); };
+  const f = seg(s, .3, .8), late = seg(s, 1.3, .6);
+  label("Now", 0, 466, 26, f); label("14:30", 11, 466, 26, f * .5); label("14:45", 15, 466, 26, f * .5); label("15:00", 20, 466, 26, f * .5);
+  label("Shift at 14:21", turn, 466, 32, late);
+  label("12 knots", .45, 232, 32, late); label("19 knots", 19.45, 96, 32, late); g.globalAlpha = 1;
+}
+
+/* Calls: the boat does what the last call said. */
+const sea = surface("sea"), calls = [...$("say3").children];
+function drawSea(s, now) {
+  const { g, w, h } = sea; g.clearRect(0, 0, w, h);
+  const cx = 690, cy = 392, gust = seg(s, .5, .8) * (1 - seg(s, 2.6, 1)), tack = spring(s, 3.1, 1.5, .12), ease = spring(s, 1.8, .9, .2);
+  const heading = lerp(-.72, .72, tack) + Math.sin(now * 1.1) * .02 - gust * .07;
+  g.lineCap = "round";
+  // Water: long quiet lines that run past the boat.
+  for (let i = 0; i < 46; i++) {
+    const r = random(i * 97 + 5), lane = r(), x = lerp(620, 1360, lane) + Math.sin(now * .5 + i) * 6, len = lerp(26, 120, r()), y = ((r() * (h + 260) + now * lerp(70, 130, r())) % (h + 260)) - 130;
+    g.strokeStyle = i % 5 ? "#34332b" : "#55534a"; g.lineWidth = i % 5 ? 4 : 5; g.beginPath(); g.moveTo(x, y - len / 2); g.lineTo(x, y + len / 2); g.stroke();
+  }
+  g.save(); g.translate(cx + lerp(-26, 26, tack), cy); g.rotate(heading);
+  // Wake
+  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) { const p = ((now * .55 + i / 4) % 1); g.strokeStyle = `rgba(255,255,255,${.34 * (1 - p)})`; g.lineWidth = 5; g.beginPath(); g.moveTo(side * (34 + p * 40), 176 + p * 170); g.quadraticCurveTo(side * (46 + p * 60), 210 + p * 170, side * (74 + p * 70), 232 + p * 176); g.stroke(); }
+  // Hull, seen from above
+  g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, -236); g.bezierCurveTo(66, -130, 84, 0, 62, 176); g.quadraticCurveTo(0, 196, -62, 176); g.bezierCurveTo(-84, 0, -66, -130, 0, -236); g.fill();
+  g.fillStyle = "#e4e3dc"; g.beginPath(); g.roundRect(-32, 34, 64, 112, 26); g.fill();
+  g.fillStyle = "#cfcec5"; g.beginPath(); g.roundRect(-20, 48, 40, 84, 18); g.fill();
+  // Sails swing across when it tacks
+  const side = lerp(1, -1, tack), open = lerp(.2, .42, ease) + gust * .12, boom = side * open, belly = side * (46 + gust * 22);
+  g.save(); g.translate(0, -58); g.rotate(-boom); g.fillStyle = YELLOW; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(belly * 1.5, 92, 0, 212); g.quadraticCurveTo(belly * .35, 96, 0, 0); g.fill(); g.strokeStyle = INK; g.lineWidth = 8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 214); g.stroke(); g.restore();
+  g.save(); g.translate(0, -228); g.rotate(-boom * .8); g.fillStyle = YELLOW; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(belly * 1.35, 78, belly * .28, 166); g.quadraticCurveTo(belly * .3, 76, 0, 0); g.fill(); g.restore();
+  g.fillStyle = INK; g.beginPath(); g.arc(0, -58, 9, 0, 7); g.fill();
+  g.restore();
+  // The three calls, the newest one lit
+  const at = [.45, 1.75, 3.0];
+  calls.forEach((el, i) => {
+    const k = spring(s, at[i], .55, .22), lit = seg(s, at[i], .25) * (i < 2 ? 1 - seg(s, at[i + 1], .35) : 1), mix = (a, b) => Math.round(lerp(a, b, lit));
+    el.style.opacity = clamp(k * 1.4); el.style.transform = `translateX(${(1 - k) * 60}px) scale(${lerp(.9, 1, k)})`;
+    el.style.background = `rgb(${mix(44, 255)},${mix(43, 210)},${mix(36, 26)})`; el.style.color = `rgb(${mix(190, 23)},${mix(189, 22)},${mix(180, 15)})`;
+  });
+}
+
+/* Buoys: an invented coast in dots, waking up from one point outwards. */
+const map = surface("map"), dots = [];
+{
+  const r = random(21), gap = 20;
+  const land = (x, y) => Math.sin(x * .0052 + 1.1) * 88 + Math.sin(x * .0131 + 2) * 38 + Math.sin(x * .031) * 14 + 210 - y > 0 || Math.hypot((x - 905) / 1.75, y - 420 - Math.sin(x * .03) * 14) < 74 || Math.hypot((x - 305) / 1.3, y - 478) < 46;
+  for (let y = 10; y < map.h; y += gap) for (let x = 10; x < map.w; x += gap) { const on = land(x, y); const buoy = !on && r() < .13 && !dots.some((d) => d.buoy && Math.hypot(d.x - x, d.y - y) < 45); dots.push({ x, y, on, buoy, d: Math.hypot(x - 640, y - 330), p: r() }); }
+}
+function drawMap(s, now) {
+  const { g, w, h } = map; g.clearRect(0, 0, w, h);
+  for (const d of dots) {
+    const base = seg(s, d.d * .0007, .5); if (base <= 0) continue;
+    if (!d.buoy) { g.fillStyle = d.on ? INK : "#dddcd6"; g.beginPath(); g.arc(d.x, d.y, (d.on ? 6 : 3.2) * base, 0, 7); g.fill(); continue; }
+    const k = spring(s, .35 + d.d * .0017 + d.p * .25, .55, .35), beat = (now * .32 + d.p) % 1;
+    g.fillStyle = "#dddcd6"; g.beginPath(); g.arc(d.x, d.y, 3.4 * base, 0, 7); g.fill();
+    if (k <= 0) continue;
+    if (d.p < .4) { g.strokeStyle = `rgba(239,185,0,${(1 - beat) * .9 * clamp(k)})`; g.lineWidth = 3; g.beginPath(); g.arc(d.x, d.y, 9 + beat * 22, 0, 7); g.stroke(); }
+    g.fillStyle = YELLOW; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(d.x, d.y, 9 * Math.max(0, k), 0, 7); g.fill(); g.stroke();
+  }
+  put($("count"), Math.round(4112 * seg(s, .2, 2.2, (k) => 1 - (1 - k) ** 3)).toLocaleString("en-US"));
+}
+
+/* The windsock fills when you arrive. */
+const sock = surface("sock");
+function drawSock(s, now) {
+  const { g, w, h } = sock; g.clearRect(0, 0, w, h);
+  const fill = clamp(spring(s, .1, 1.5, .25), 0, 1.15), px = 800, top = 150;
+  g.strokeStyle = INK; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 14; g.beginPath(); g.moveTo(px, h + 20); g.lineTo(px, top - 34); g.stroke();
+  const n = 60, len = 520, pts = []; let x = px + 34, y = top + 60, a;
+  for (let i = 0; i <= n; i++) { const k = i / n; a = lerp(1.35, .1, fill) + Math.sin(now * 3.1 - k * 5) * .24 * k * fill + Math.sin(now * 1.2) * .05; pts.push([x, y, a, lerp(84, 34, k) * lerp(.55, 1, clamp(fill))]); x += Math.cos(a) * len / n; y += Math.sin(a) * len / n; }
+  const edge = (i, side) => { const [x, y, a, r] = pts[i]; return [x - Math.sin(a) * r * side, y + Math.cos(a) * r * side]; };
+  for (let b = 0; b < 5; b++) {
+    const from = b * 12, to = from + 12; g.beginPath();
+    for (let i = from; i <= to; i++) g.lineTo(...edge(i, -1));
+    { const [x, y, a, r] = pts[to]; g.ellipse(x, y, r * .28, r, a, -Math.PI / 2, Math.PI / 2); }
+    for (let i = to; i >= from; i--) g.lineTo(...edge(i, 1));
+    { const [x, y, a, r] = pts[from]; g.ellipse(x, y, r * .28, r, a, Math.PI / 2, -Math.PI / 2, true); }
+    g.closePath(); g.fillStyle = b % 2 ? "#fff" : INK; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke();
+  }
+  const [mx, my, ma, mr] = pts[0]; g.beginPath(); g.ellipse(mx, my, mr * .28, mr, ma, 0, 7); g.fillStyle = "#4a4838"; g.fill(); g.lineWidth = 9; g.stroke();
+  g.lineWidth = 6; for (const side of [-1, 1]) { g.beginPath(); g.moveTo(px, my + side * 40); g.lineTo(...edge(0, side)); g.stroke(); }
+}
+
+let start, last;
+const visible = (id) => { const b = $(id).getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight; };
+function frame() {
+  const now = performance.now() / 1000; start ??= now; last ??= now;
+  const t = now - start; let dt = clamp(now - last, 0, .1); last = now;
+  while (dt > 0) { const d = Math.min(dt, 1 / 60); stepWind(t, d); dt -= d; }
+  if (visible("top")) { drawWind(); drawDial(t); }
+  const f = since("forecast", now, .55), c = since("calls", now, .5), b = since("buoys", now, .58), e = since("start", now, .62);
+  if (visible("forecast")) drawHour(f, now);
+  if (visible("calls")) drawSea(c, now);
+  if (visible("buoys")) drawMap(b, now);
+  if (visible("start")) drawSock(e, now);
+  requestAnimationFrame(frame);
+}
+addEventListener("load", () => {
+  for (let i = 0; i < 180; i++) stepWind(i / 60 - 3, 1 / 60);      // the wind is already blowing on the first frame
+  document.fonts.load("500 24px Aspekta");
+  frame();
+});
+</script>
+</body>
+</html>

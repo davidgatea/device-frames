@@ -1,0 +1,6 @@
+{
+  "size": "square", "duration": 9, "set": { "name": "podium", "color": "#8fd3c1" },
+  "device": { "model": "desktop-retro", "finish": "beige", "video": "../samples/retro.mp4", "from": 3 },
+  "camera": { "yaw": -20, "pitch": 9, "fill": 0.8 },
+  "effects": { "dof": 0.15 }
+}
